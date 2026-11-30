@@ -7,7 +7,7 @@ nextflow.enable.types = true
 process ERIS_VALIDATE {
     tag name
     label 'process_single'
-    container 'ghcr.io/kren-ai-lab/eris:0.3.0'
+    container 'ghcr.io/kren-ai-lab/eris:0.3.1'
 
     input:
     record(name: String, config: Path)
@@ -29,7 +29,7 @@ process ERIS_VALIDATE {
 process ERIS_FEATURES {
     tag name
     label 'process_medium'
-    container 'ghcr.io/kren-ai-lab/eris:0.3.0'
+    container 'ghcr.io/kren-ai-lab/eris:0.3.1'
 
     input:
     record(name: String, tool: String, config: Path, features_source: String?, pool: String?)
