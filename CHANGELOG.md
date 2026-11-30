@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `kpnf select` rejects an EDA computed on a different matrix, using the matrix hash in Ruddy's `<eda>.provenance.json` when it is next to the EDA.
+- `kpnf report` skips non-table sidecars in `representations/` (Eris artifacts) and records the files it read as inputs in its provenance.
 - `comparisons` is a list of `[x, y]` pairs; leave it unset to compare every pair (`comparisons: all` is gone).
 - Static typing (Nextflow 26.10 or later): typed params in `main.nf` (unknown params are rejected by Nextflow), typed processes and workflows passing records, and workflow outputs (`output` block) instead of `publishDir`. The output tree is unchanged; `--outdir` and `--publish_dir_mode` still set where and how results are published.
 - Prototype pipeline: VALIDATE (`validate-config` of every config before anything runs), REPRESENT (Sylphy encode/embed, Roxy, Eris),

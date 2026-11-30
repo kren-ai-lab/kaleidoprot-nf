@@ -10,6 +10,7 @@ import pytest
 from kpnf.cli import EXIT_DATA, EXIT_OK, main
 from kpnf.concat import concat_blocks
 from kpnf.io import KpnfError
+from kpnf.provenance import sha256
 from kpnf.report import build_report
 from kpnf.select import SelectionSettings, select_block
 
@@ -77,6 +78,16 @@ def test_select_rejects_foreign_eda(block, tmp_path):
     other = _eda(pl.DataFrame({"id": ["x"], "zzz": [1.0]}), tmp_path / "eda2")
     with pytest.raises(KpnfError, match="does not describe"):
         select_block(matrix, other, tmp_path / "o.parquet", tmp_path / "o.csv", settings=SelectionSettings())
+
+
+def test_select_rejects_stale_eda(block, tmp_path):
+    matrix, eda = block
+    sidecar = eda.with_name("eda.provenance.json")
+    sidecar.write_text(json.dumps({"inputs": [{"path": "m.parquet", "sha256": "0" * 64}]}))
+    with pytest.raises(KpnfError, match="different matrix"):
+        select_block(matrix, eda, tmp_path / "o.parquet", tmp_path / "o.csv", settings=SelectionSettings())
+    sidecar.write_text(json.dumps({"inputs": [{"path": "m.parquet", "sha256": sha256(matrix)}]}))
+    select_block(matrix, eda, tmp_path / "o.parquet", tmp_path / "o.csv", settings=SelectionSettings())
 
 
 def _write(path: Path, ids, **cols) -> Path:
@@ -157,3 +168,15 @@ def test_report_lists_failed_steps(tmp_path):
     summary = build_report(tmp_path / "res", tmp_path / "out")
     assert summary["failed"] == [{"analysis": "pca_motif", "error": "Error: needs 2 finite rows \\| x"}]
     assert "## Failed steps" in (tmp_path / "out" / "report.md").read_text()
+
+
+def test_report_skips_artifacts_and_records_inputs(tmp_path):
+    reps = tmp_path / "res" / "representations"
+    reps.mkdir(parents=True)
+    for out in ("eris_contact.csv", "eris_contact_artifacts"):
+        side = {"tool": {"name": "eris"}, "outputs": [{"path": out, "sha256": "a" * 64}]}
+        (reps / f"{out}.provenance.json").write_text(json.dumps(side))
+    summary = build_report(tmp_path / "res", tmp_path / "out")
+    assert [r["name"] for r in summary["representations"]] == ["eris_contact"]
+    side = json.loads((tmp_path / "out" / "report.md.provenance.json").read_text())
+    assert len(side["inputs"]) == 2

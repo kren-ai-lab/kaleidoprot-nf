@@ -6,6 +6,7 @@ constant and near-constant columns, and direct greedy redundancy on |rho|.
 
 from __future__ import annotations
 
+import json
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
@@ -13,7 +14,7 @@ import numpy as np
 import polars as pl
 
 from kpnf.io import KpnfError, read_table, split_matrix, write_table
-from kpnf.provenance import Recorder
+from kpnf.provenance import Recorder, sha256
 
 
 @dataclass(frozen=True)
@@ -92,6 +93,18 @@ def _load_eda(eda_dir: Path) -> pl.DataFrame:
     return eda
 
 
+def _check_eda_source(eda_dir: Path, matrix_path: Path) -> None:
+    """Same feature names do not prove the same values: when Ruddy's sidecar is there, match the matrix hash."""
+    sidecar = eda_dir.with_name(eda_dir.name + ".provenance.json")
+    if not sidecar.is_file():
+        return
+    hashes = {i.get("sha256") for i in json.loads(sidecar.read_text(encoding="utf-8")).get("inputs") or []}
+    if sha256(matrix_path) not in hashes:
+        raise KpnfError(
+            f"{eda_dir}: EDA was computed on a different matrix than {matrix_path} (see {sidecar.name})"
+        )
+
+
 def select_block(
     matrix_path: str | Path,
     eda_dir: str | Path,
@@ -106,6 +119,7 @@ def select_block(
     df = read_table(matrix_path)
     _, features, x = split_matrix(df, id_column, source=str(matrix_path))
     eda = _load_eda(Path(eda_dir))
+    _check_eda_source(Path(eda_dir), Path(matrix_path))
     known = set(eda.get_column("column").to_list())
     missing_in_eda = [f for f in features if f not in known]
     if missing_in_eda:

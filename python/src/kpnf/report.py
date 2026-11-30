@@ -48,6 +48,8 @@ def _representations(root: Path) -> list[dict]:
     for sidecar in sorted((root / "representations").glob("*.provenance.json")):
         doc = json.loads(sidecar.read_text(encoding="utf-8"))
         out = (doc.get("outputs") or [{}])[0]
+        if Path(out.get("path") or "").suffix not in {".csv", ".tsv", ".parquet"}:
+            continue  # e.g. Eris native artifacts, published next to the matrices
         name = sidecar.name.split(".")[0]
         rows.append(
             {
@@ -267,7 +269,7 @@ def build_report(
     summary_json.write_text(json.dumps(summary, indent=2, default=str) + "\n", encoding="utf-8")
     recorder.write(
         report_md,
-        inputs=[],
+        inputs=sorted(p for p in root.rglob("*") if p.is_file()),
         outputs=[(report_md, {}), (summary_json, {})],
         extensions={k: len(v) for k, v in summary.items()},
     )
