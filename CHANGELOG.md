@@ -1,5 +1,7 @@
 # Changelog
 
+## Unreleased
+
 ## 0.1.0
 
 - A representation that Eris cannot tabulate is a warning, not a failed step: the report lists it under "Representations without a feature table", Nextflow logs a warning, and a run with only such representations still succeeds.
