@@ -46,4 +46,5 @@ record Representation {
     artifacts: Path?
     artifacts_provenance: Path?
     failed: Path?
+    no_table: Path? // Eris artifacts without a feature table
 }

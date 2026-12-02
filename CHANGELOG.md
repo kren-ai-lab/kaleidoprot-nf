@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- A representation that Eris cannot tabulate is a warning, not a failed step: the report lists it under "Representations without a feature table", Nextflow logs a warning, and a run with only such representations still succeeds.
 - Eris artifacts are published even when the representation has no feature table (distograms, contact maps, voxel grids, atom point clouds), so they can still be used for models.
 - Eris 0.3.1: the report shows the dimensions of Eris representations.
 - `kpnf select` rejects an EDA computed on a different matrix, using the matrix hash in Ruddy's `<eda>.provenance.json` when it is next to the EDA.

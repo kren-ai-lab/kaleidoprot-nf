@@ -152,6 +152,10 @@ def _failed(root: Path) -> list[dict]:
     ]
 
 
+def _no_table(root: Path) -> list[dict]:
+    return [{"name": f.stem.removeprefix("rep_")} for f in sorted((root / "no_table").glob("*.no_table"))]
+
+
 def _table(rows: list[dict], columns: list[tuple[str, str]]) -> str:
     if not rows:
         return "_none_\n"
@@ -174,6 +178,7 @@ def build_report(
         "compositions": _compositions(root),
         "figures": sorted(p.name for p in (root / "figures").glob("*.png")),
         "failed": _failed(root),
+        "no_table": _no_table(root),
     }
     md = [f"# {title}\n"]
     if summary["failed"]:
@@ -183,6 +188,13 @@ def build_report(
             " compositions) were not run.\n\n"
         )
         md.append(_table(summary["failed"], [("analysis", "Step"), ("error", "Error")]))
+    if summary["no_table"]:
+        md.append(
+            "\n## Representations without a feature table\n\n"
+            "These representations have no per-structure vector (e.g. distograms, contact maps, voxel grids)."
+            " Their Eris artifacts are published under `representations/`; they are not part of the analyses.\n\n"
+        )
+        md.append(_table(summary["no_table"], [("name", "Name")]))
     md.append("\n## Representations\n\n")
     md.append(
         _table(

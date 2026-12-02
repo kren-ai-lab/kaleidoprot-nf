@@ -126,9 +126,13 @@ workflow {
     all_reps
         .collect()
         .subscribe { rs ->
-            if (rs.every { r -> r.matrix == null }) {
+            if (rs.every { r -> r.matrix == null && r.no_table == null }) {
                 def reasons = rs.collect { r -> "${r.name}: ${r.failed?.text?.trim()?.readLines()?.last()}" }
                 error("No representation could be generated:\n  - " + reasons.join('\n  - '))
+            }
+            def untabulated = rs.findAll { r -> r.no_table != null }.collect { r -> r.name }
+            if (untabulated) {
+                log.warn("No feature table for ${untabulated.join(', ')}: Eris artifacts published, left out of the analyses")
             }
         }
 
@@ -153,6 +157,7 @@ workflow {
         composed.compositions.map { c -> c.blocks }.collect(),
         figures.map { f -> f.figure }.collect(),
         failed.collect(),
+        all_reps.map { r -> r.no_table }.filter { f -> f != null }.collect(),
     )
 
     publish:

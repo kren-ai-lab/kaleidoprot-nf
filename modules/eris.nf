@@ -47,7 +47,8 @@ process ERIS_FEATURES {
         provenance: file("${name}.csv.provenance.json", optional: true),
         artifacts: file("${name}_artifacts", optional: true),
         artifacts_provenance: file("${name}_artifacts.provenance.json", optional: true),
-        failed: file("rep_${name}.failed", optional: true)
+        failed: file("rep_${name}.failed", optional: true),
+        no_table: file("rep_${name}.no_table", optional: true)
     )
 
     script:
@@ -58,6 +59,8 @@ process ERIS_FEATURES {
     [ -e rep_${name}.failed ] || soft-fail rep_${name} eris pack ${name}_artifacts --out ${name}_artifacts/index.csv
     [ -e rep_${name}.failed ] && rm -rf ${name}_artifacts ${name}_artifacts.provenance.json
     [ -e rep_${name}.failed ] || soft-fail rep_${name} eris features ${name}_artifacts/index.csv --out ${name}.csv ${source} ${pooling}
+    # Distograms, contact maps, voxel grids... have no feature table by design: keep the artifacts, warn instead of fail.
+    if grep -q 'cannot be tabulated' rep_${name}.failed 2>/dev/null; then mv rep_${name}.failed rep_${name}.no_table; fi
     """
 
     stub:

@@ -170,6 +170,14 @@ def test_report_lists_failed_steps(tmp_path):
     assert "## Failed steps" in (tmp_path / "out" / "report.md").read_text()
 
 
+def test_report_lists_representations_without_table(tmp_path):
+    (tmp_path / "res" / "no_table").mkdir(parents=True)
+    (tmp_path / "res" / "no_table" / "rep_distogram.no_table").write_text("cannot be tabulated\n")
+    summary = build_report(tmp_path / "res", tmp_path / "out")
+    assert summary["no_table"] == [{"name": "distogram"}] and summary["failed"] == []
+    assert "## Representations without a feature table" in (tmp_path / "out" / "report.md").read_text()
+
+
 def test_report_skips_artifacts_and_records_inputs(tmp_path):
     reps = tmp_path / "res" / "representations"
     reps.mkdir(parents=True)

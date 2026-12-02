@@ -155,6 +155,7 @@ process KPNF_REPORT {
     compositions: Bag<Path>
     figures: Bag<Path>
     failed: Bag<Path>
+    no_table: Bag<Path>
 
     stage:
     stageAs representations, 'results/representations/*'
@@ -164,6 +165,7 @@ process KPNF_REPORT {
     stageAs compositions, 'results/compositions/*'
     stageAs figures, 'results/figures/*'
     stageAs failed, 'results/failed/*'
+    stageAs no_table, 'results/no_table/*'
 
     output:
     file('report')
