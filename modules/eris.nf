@@ -56,6 +56,7 @@ process ERIS_FEATURES {
     """
     soft-fail rep_${name} eris batch encode ${manifest} --config ${config} --out ${name}_artifacts
     [ -e rep_${name}.failed ] || soft-fail rep_${name} eris pack ${name}_artifacts --out ${name}_artifacts/index.csv
+    [ -e rep_${name}.failed ] && rm -rf ${name}_artifacts ${name}_artifacts.provenance.json
     [ -e rep_${name}.failed ] || soft-fail rep_${name} eris features ${name}_artifacts/index.csv --out ${name}.csv ${source} ${pooling}
     """
 

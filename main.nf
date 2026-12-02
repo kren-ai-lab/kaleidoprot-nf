@@ -156,7 +156,8 @@ workflow {
     )
 
     publish:
-    representations = reps.map { r ->
+    // Eris artifacts are kept when only the feature table failed: some representations (distograms, voxel grids) have none.
+    representations = all_reps.filter { r -> r.matrix != null || r.artifacts != null }.map { r ->
         record(matrix: r.matrix, provenance: r.provenance, artifacts: r.artifacts, artifacts_provenance: r.artifacts_provenance)
     }
     eda             = eda.map { e -> record(eda: e.eda, provenance: e.provenance) }

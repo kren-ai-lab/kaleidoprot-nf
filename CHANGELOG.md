@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Eris artifacts are published even when the representation has no feature table (distograms, contact maps, voxel grids, atom point clouds), so they can still be used for models.
 - Eris 0.3.1: the report shows the dimensions of Eris representations.
 - `kpnf select` rejects an EDA computed on a different matrix, using the matrix hash in Ruddy's `<eda>.provenance.json` when it is next to the EDA.
 - `kpnf report` skips non-table sidecars in `representations/` (Eris artifacts) and records the files it read as inputs in its provenance.
