@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.0
 
 - A representation that Eris cannot tabulate is a warning, not a failed step: the report lists it under "Representations without a feature table", Nextflow logs a warning, and a run with only such representations still succeeds.
 - Eris artifacts are published even when the representation has no feature table (distograms, contact maps, voxel grids, atom point clouds), so they can still be used for models.

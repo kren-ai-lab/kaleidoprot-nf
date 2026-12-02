@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "kpnf"
-version = "0.1.0.dev0"
+version = "0.1.0"
 description = "Glue operations for the kaleidoprot-nf pipeline: feature selection, block concatenation, scaling, plots and reports."
 readme = "README.md"
 license = "MIT"
