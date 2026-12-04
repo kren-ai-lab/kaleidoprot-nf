@@ -22,6 +22,7 @@ from typing import Any
 
 import polars as pl
 
+from kpnf.metro import metro_svg
 from kpnf.provenance import Recorder
 
 
@@ -140,6 +141,7 @@ def _compositions(root: Path) -> list[dict]:
                 "n_rows": doc["n_rows"],
                 "n_cols": doc["n_cols"],
                 "blocks": " + ".join(f"{b['block']} ({b['n_features']})" for b in doc["blocks"]),
+                "parts": [[b["block"], b["n_features"]] for b in doc["blocks"]],
                 "scaling": doc["scaling"],
                 "alignment": doc["alignment"],
                 "dropped_ids": sum(len(v) for v in doc["dropped_ids"].values()),
@@ -305,6 +307,10 @@ def _html(title: str, summary: dict, figures_dir: Path) -> str:
         intro_html = "<p>" + re.sub(r"`([^`]+)`", r"<code>\1</code>", e(intro)) + "</p>" if intro else ""
         body.append(f'<section id="s{i}"{cls}><h2>{e(heading)}</h2>{intro_html}{table}</section>')
     nav.append('<a href="#figures">Figures</a>')
+    metro = metro_svg(summary)
+    if metro:
+        nav.insert(0, '<a href="#overview">Overview</a>')
+        body.insert(0, f'<section id="overview"><h2>Overview</h2><div class="scroll">{metro}</div></section>')
     figures = "".join(
         f'<figure><img alt="{e(n)}" src="data:image/png;base64,'
         f'{base64.b64encode((figures_dir / n).read_bytes()).decode()}"></figure>'
@@ -368,6 +374,11 @@ th {{ color: var(--muted); font-weight: 600; white-space: nowrap; }}
 th.num, td.num {{ text-align: right; font-variant-numeric: tabular-nums; }}
 tbody tr:hover {{ background: color-mix(in srgb, var(--accent) 6%, transparent); }}
 code {{ font-size: 13px; }}
+.metro text {{ fill: var(--fg); font-size: 13px; }}
+.metro .head {{ fill: var(--muted); font-weight: 600; }}
+.metro .small {{ fill: var(--muted); font-size: 11px; }}
+.metro .name {{ font-weight: 600; }}
+.metro .halo {{ paint-order: stroke; stroke: var(--card); stroke-width: 4px; }}
 .none {{ color: var(--muted); font-style: italic; margin: 0; }}
 .figures {{ display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 16px; }}
 figure {{ margin: 0; background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 8px; }}

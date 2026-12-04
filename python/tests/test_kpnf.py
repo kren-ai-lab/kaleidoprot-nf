@@ -10,6 +10,7 @@ import pytest
 from kpnf.cli import EXIT_DATA, EXIT_OK, main
 from kpnf.concat import concat_blocks
 from kpnf.io import KpnfError
+from kpnf.metro import metro_svg
 from kpnf.provenance import sha256
 from kpnf.report import build_report
 from kpnf.select import SelectionSettings, select_block
@@ -191,3 +192,17 @@ def test_report_skips_artifacts_and_records_inputs(tmp_path):
     assert [r["name"] for r in summary["representations"]] == ["eris_contact"]
     side = json.loads((tmp_path / "out" / "report.md.provenance.json").read_text())
     assert len(side["inputs"]) == 2
+
+
+def test_metro_draws_runs_failures_and_compositions():
+    summary = {
+        "representations": [{"name": "a", "tool": "sylphy 1.2.2"}, {"name": "b", "tool": "roxy 0.4.0"}],
+        "failed": [{"analysis": "pca_b"}, {"analysis": "rep_c"}],
+        "no_table": [{"name": "d"}],
+        "selection": [{"composition": "ab", "block": "b"}],
+        "projections": [{"id": "block__ab__a"}],
+        "compositions": [{"name": "ab", "n_cols": 9, "parts": [["a", 3], ["b", 6]]}],
+    }
+    svg = metro_svg(summary)
+    assert svg.startswith("<svg") and svg.count('stroke="#dc2626"') == 2 + 1  # pca_b, rep_c, legend
+    assert "PCA 3" in svg and "select 6" in svg and "artifacts only" in svg and ">ab<" in svg
