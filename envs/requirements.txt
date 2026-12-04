@@ -4,6 +4,6 @@
 
 sylphy[embeddings]==1.2.2
 roxylib==0.4.0
-erislib==0.3.1
+erislib==0.3.2
 ruddy==0.2.2
 -e ./python

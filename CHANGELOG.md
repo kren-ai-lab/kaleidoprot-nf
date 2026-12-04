@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Eris 0.3.2: `atom_point_cloud` is listed under "Representations without a feature table" instead of "Failed steps", and the message no longer names a structure.
 ## 0.1.0
 
 - A representation that Eris cannot tabulate is a warning, not a failed step: the report lists it under "Representations without a feature table", Nextflow logs a warning, and a run with only such representations still succeeds.
