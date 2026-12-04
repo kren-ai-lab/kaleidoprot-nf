@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.1
 
 - The HTML report opens with an overview of the run: a metro-style diagram with a line per representation through its steps (failed steps and representations without a feature table marked) and the blocks of each composition.
 - `report/report.html`: a self-contained HTML report (figures embedded) with a section index, totals, failed steps and representations without a feature table highlighted, and a light/dark selector. `report.md` and `summary.json` are still written.
