@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `report/report.html`: a self-contained HTML report (figures embedded) with a section index, totals, failed steps and representations without a feature table highlighted, and a light/dark selector. `report.md` and `summary.json` are still written.
 - Eris 0.3.2: `atom_point_cloud` is listed under "Representations without a feature table" instead of "Failed steps", and the message no longer names a structure.
 ## 0.1.0
 

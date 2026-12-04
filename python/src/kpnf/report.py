@@ -1,4 +1,4 @@
-"""Aggregate the pipeline outputs into ``report.md`` and ``summary.json``.
+"""Aggregate the pipeline outputs into ``report.md``, a self-contained ``report.html`` and ``summary.json``.
 
 Expected layout of ``results_dir`` (the pipeline stages everything under these names):
 
@@ -12,7 +12,10 @@ Expected layout of ``results_dir`` (the pipeline stages everything under these n
 
 from __future__ import annotations
 
+import base64
+import html
 import json
+import re
 import shutil
 from pathlib import Path
 from typing import Any
@@ -147,7 +150,7 @@ def _compositions(root: Path) -> list[dict]:
 
 def _failed(root: Path) -> list[dict]:
     return [
-        {"analysis": f.stem, "error": " ".join(f.read_text(encoding="utf-8").split()).replace("|", "\\|")}
+        {"analysis": f.stem, "error": " ".join(f.read_text(encoding="utf-8").split())}
         for f in sorted((root / "failed").glob("*.failed"))
     ]
 
@@ -156,12 +159,237 @@ def _no_table(root: Path) -> list[dict]:
     return [{"name": f.stem.removeprefix("rep_")} for f in sorted((root / "no_table").glob("*.no_table"))]
 
 
-def _table(rows: list[dict], columns: list[tuple[str, str]]) -> str:
+# (title, intro, summary key, columns[, kind]); notices (error or warn) go first, and only when they have rows.
+_NOTICES = [
+    (
+        "Failed steps",
+        (
+            "The data did not allow these steps; the steps that need them (analyses, figures, comparisons,"
+            " compositions) were not run."
+        ),
+        "failed",
+        [("analysis", "Step"), ("error", "Error")],
+        "error",
+    ),
+    (
+        "Representations without a feature table",
+        (
+            "These representations have no per-structure vector (e.g. distograms, contact maps, voxel grids)."
+            " Their Eris artifacts are published under `representations/`; they are not part of the analyses."
+        ),
+        "no_table",
+        [("name", "Name")],
+        "warn",
+    ),
+]
+_SECTIONS = [
+    (
+        "Representations",
+        "",
+        "representations",
+        [
+            ("name", "Name"),
+            ("tool", "Tool"),
+            ("command", "Command"),
+            ("n_rows", "Rows"),
+            ("n_cols", "Features"),
+            ("sha256", "sha256"),
+        ],
+    ),
+    (
+        "Feature selection",
+        "",
+        "selection",
+        [
+            ("composition", "Composition"),
+            ("block", "Block"),
+            ("n_in", "In"),
+            ("n_kept", "Kept"),
+            ("dropped", "Dropped (reason: n)"),
+        ],
+    ),
+    (
+        "Compositions",
+        "",
+        "compositions",
+        [
+            ("name", "Name"),
+            ("blocks", "Blocks (features)"),
+            ("n_rows", "Rows"),
+            ("n_cols", "Columns"),
+            ("scaling", "Scaling"),
+            ("alignment", "Alignment"),
+            ("dropped_ids", "Ids dropped"),
+        ],
+    ),
+    (
+        "Projections (PCA)",
+        "",
+        "projections",
+        [
+            ("id", "Id"),
+            ("n_components", "Components"),
+            ("pc1", "PC1"),
+            ("pc2", "PC2"),
+            ("cumulative", "Cumulative"),
+        ],
+    ),
+    (
+        "Representation comparisons",
+        "",
+        "comparisons",
+        [
+            ("x", "X"),
+            ("y", "Y"),
+            ("n", "n"),
+            ("cka_linear", "CKA (linear)"),
+            ("cca_1", "CCA r1"),
+            ("mantel_r", "Mantel r"),
+            ("mantel_p", "Mantel p"),
+            ("distance_rho", "Distance rho"),
+            ("procrustes", "Procrustes"),
+        ],
+    ),
+]
+
+
+def _sections(summary: dict) -> list[tuple[str, str, list[dict], list[tuple[str, str]], str]]:
+    notices = [(t, i, summary[k], c, kind) for t, i, k, c, kind in _NOTICES if summary[k]]
+    return notices + [(t, i, summary[k], c, "") for t, i, k, c in _SECTIONS]
+
+
+def _md_table(rows: list[dict], columns: list[tuple[str, str]]) -> str:
     if not rows:
         return "_none_\n"
     head = "| " + " | ".join(t for _, t in columns) + " |\n|" + "---|" * len(columns) + "\n"
-    body = "".join("| " + " | ".join(_fmt(r.get(k)) for k, _ in columns) + " |\n" for r in rows)
+    body = "".join(
+        "| " + " | ".join(_fmt(r.get(k)).replace("|", "\\|") for k, _ in columns) + " |\n" for r in rows
+    )
     return head + body
+
+
+def _markdown(title: str, summary: dict) -> str:
+    md = [f"# {title}\n"]
+    for heading, intro, rows, columns, _ in _sections(summary):
+        md.append(f"\n## {heading}\n\n" + (f"{intro}\n\n" if intro else "") + _md_table(rows, columns))
+    md.append("\n## Figures\n\n")
+    md.extend(f"### {n.removesuffix('.png')}\n\n![{n}](figures/{n})\n\n" for n in summary["figures"])
+    return "".join(md)
+
+
+def _html(title: str, summary: dict, figures_dir: Path) -> str:
+    e = html.escape
+    sections = _sections(summary)
+    nav, body = [], []
+    for i, (heading, intro, rows, columns, kind) in enumerate(sections):
+        cls = f' class="{kind}"' if kind else ""
+        nav.append(f'<a href="#s{i}"{cls}>{e(heading)}</a>')
+        # Numeric columns are right-aligned, header included.
+        num = [
+            ' class="num"' if any(isinstance(r.get(k), int | float) for r in rows) else "" for k, _ in columns
+        ]
+        table = (
+            '<p class="none">None</p>'
+            if not rows
+            else '<div class="scroll"><table><thead><tr>'
+            + "".join(f"<th{n}>{e(t)}</th>" for n, (_, t) in zip(num, columns, strict=True))
+            + "</tr></thead><tbody>"
+            + "".join(
+                "<tr>"
+                + "".join(f"<td{n}>{e(_fmt(r.get(k)))}</td>" for n, (k, _) in zip(num, columns, strict=True))
+                + "</tr>"
+                for r in rows
+            )
+            + "</tbody></table></div>"
+        )
+        intro_html = f"<p>{re.sub(r'`([^`]+)`', r'<code>\1</code>', e(intro))}</p>" if intro else ""
+        body.append(f'<section id="s{i}"{cls}><h2>{e(heading)}</h2>{intro_html}{table}</section>')
+    nav.append('<a href="#figures">Figures</a>')
+    figures = "".join(
+        f'<figure><img alt="{e(n)}" src="data:image/png;base64,'
+        f'{base64.b64encode((figures_dir / n).read_bytes()).decode()}"></figure>'
+        for n in summary["figures"]
+    )
+    counts = [
+        (len(summary["representations"]), "representations"),
+        (len(summary["compositions"]), "compositions"),
+        (len(summary["comparisons"]), "comparisons"),
+        (len(summary["failed"]), "failed steps"),
+    ]
+    stats = "".join(
+        f'<div class="stat{" bad" if label == "failed steps" and n else ""}"><b>{n}</b>{label}</div>'
+        for n, label in counts
+    )
+    return _HTML.format(
+        title=e(title),
+        nav="".join(nav),
+        stats=stats,
+        body="".join(body),
+        figures=figures or '<p class="none">None</p>',
+    )
+
+
+_HTML = """<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{title}</title><style>
+:root {{ --bg: #fafaf9; --fg: #1c1917; --muted: #78716c; --line: #e7e5e4; --card: #fff; --accent: #4f46e5;
+  --warn-bg: #fffbeb; --warn-line: #f59e0b; --bad: #b91c1c; --bad-bg: #fef2f2; }}
+@media (prefers-color-scheme: dark) {{ :root:not([data-theme="light"]) {{ --bg: #1c1917; --fg: #f5f5f4; --muted: #a8a29e; --line: #44403c; --card: #292524; --accent: #a5b4fc;
+  --warn-bg: #3a2e12; --warn-line: #d97706; --bad: #f87171; --bad-bg: #3b1d1d; }} }}
+:root[data-theme="dark"] {{ --bg: #1c1917; --fg: #f5f5f4; --muted: #a8a29e; --line: #44403c; --card: #292524; --accent: #a5b4fc;
+  --warn-bg: #3a2e12; --warn-line: #d97706; --bad: #f87171; --bad-bg: #3b1d1d; }}
+nav button {{ margin-top: 16px; width: 100%; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px;
+  background: var(--card); color: var(--fg); font: inherit; cursor: pointer; }}
+* {{ box-sizing: border-box; }}
+body {{ margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.5 system-ui, sans-serif; }}
+nav {{ position: fixed; inset: 0 auto 0 0; width: 230px; padding: 24px 16px; border-right: 1px solid var(--line);
+  overflow-y: auto; }}
+nav strong {{ display: block; margin-bottom: 12px; }}
+nav a {{ display: block; padding: 4px 8px; border-radius: 6px; color: var(--fg); text-decoration: none; }}
+nav a:hover {{ background: var(--line); }}
+nav a.warn::before, nav a.error::before {{ content: "\\25B2  "; color: var(--warn-line); }}
+nav a.error::before {{ color: var(--bad); }}
+main {{ margin-left: 230px; padding: 32px 40px; max-width: 1200px; }}
+h1 {{ margin: 0 0 16px; font-size: 26px; }}
+h2 {{ font-size: 19px; margin: 0 0 12px; }}
+.stats {{ display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 28px; }}
+.stat {{ background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 10px 16px;
+  color: var(--muted); }}
+.stat b {{ display: block; font-size: 22px; color: var(--fg); }}
+.stat.bad b {{ color: var(--bad); }}
+section {{ background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 20px;
+  margin-bottom: 20px; }}
+section.warn {{ background: var(--warn-bg); border-left: 4px solid var(--warn-line); }}
+section.error {{ background: var(--bad-bg); border-left: 4px solid var(--bad); }}
+.scroll {{ overflow-x: auto; }}
+table {{ border-collapse: collapse; width: 100%; font-size: 14px; }}
+th, td {{ text-align: left; padding: 6px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }}
+th {{ color: var(--muted); font-weight: 600; white-space: nowrap; }}
+th.num, td.num {{ text-align: right; font-variant-numeric: tabular-nums; }}
+tbody tr:hover {{ background: color-mix(in srgb, var(--accent) 6%, transparent); }}
+code {{ font-size: 13px; }}
+.none {{ color: var(--muted); font-style: italic; margin: 0; }}
+.figures {{ display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 16px; }}
+figure {{ margin: 0; background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 8px; }}
+figure img {{ width: 100%; display: block; }}
+@media (max-width: 800px) {{ nav {{ display: none; }} main {{ margin: 0; padding: 16px; }}
+  .figures {{ grid-template-columns: 1fr; }} }}
+</style></head><body>
+<nav><strong>{title}</strong>{nav}<button id="theme" type="button">Toggle theme</button></nav>
+<main><h1>{title}</h1><div class="stats">{stats}</div>{body}
+<section id="figures"><h2>Figures</h2><div class="figures">{figures}</div></section></main>
+<script>
+// Light/dark selector; follows the system until the reader picks one, remembered per browser when storage works.
+const root = document.documentElement;
+try {{ const t = localStorage.getItem("kpnf-theme"); if (t) root.dataset.theme = t; }} catch (e) {{}}
+document.getElementById("theme").addEventListener("click", () => {{
+  const dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+  root.dataset.theme = dark ? "light" : "dark";
+  try {{ localStorage.setItem("kpnf-theme", root.dataset.theme); }} catch (e) {{}}
+}});
+</script>
+</body></html>
+"""
 
 
 def build_report(
@@ -180,109 +408,20 @@ def build_report(
         "failed": _failed(root),
         "no_table": _no_table(root),
     }
-    md = [f"# {title}\n"]
-    if summary["failed"]:
-        md.append(
-            "\n## Failed steps\n\n"
-            "The data did not allow these steps; the steps that need them (analyses, figures, comparisons,"
-            " compositions) were not run.\n\n"
-        )
-        md.append(_table(summary["failed"], [("analysis", "Step"), ("error", "Error")]))
-    if summary["no_table"]:
-        md.append(
-            "\n## Representations without a feature table\n\n"
-            "These representations have no per-structure vector (e.g. distograms, contact maps, voxel grids)."
-            " Their Eris artifacts are published under `representations/`; they are not part of the analyses.\n\n"
-        )
-        md.append(_table(summary["no_table"], [("name", "Name")]))
-    md.append("\n## Representations\n\n")
-    md.append(
-        _table(
-            summary["representations"],
-            [
-                ("name", "Name"),
-                ("tool", "Tool"),
-                ("command", "Command"),
-                ("n_rows", "Rows"),
-                ("n_cols", "Features"),
-                ("sha256", "sha256"),
-            ],
-        )
-    )
-    md.append("\n## Feature selection\n\n")
-    md.append(
-        _table(
-            summary["selection"],
-            [
-                ("composition", "Composition"),
-                ("block", "Block"),
-                ("n_in", "In"),
-                ("n_kept", "Kept"),
-                ("dropped", "Dropped (reason: n)"),
-            ],
-        )
-    )
-    md.append("\n## Compositions\n\n")
-    md.append(
-        _table(
-            summary["compositions"],
-            [
-                ("name", "Name"),
-                ("blocks", "Blocks (features)"),
-                ("n_rows", "Rows"),
-                ("n_cols", "Columns"),
-                ("scaling", "Scaling"),
-                ("alignment", "Alignment"),
-                ("dropped_ids", "Ids dropped"),
-            ],
-        )
-    )
-    md.append("\n## Projections (PCA)\n\n")
-    md.append(
-        _table(
-            summary["projections"],
-            [
-                ("id", "Id"),
-                ("n_components", "Components"),
-                ("pc1", "PC1"),
-                ("pc2", "PC2"),
-                ("cumulative", "Cumulative"),
-            ],
-        )
-    )
-    md.append("\n## Representation comparisons\n\n")
-    md.append(
-        _table(
-            summary["comparisons"],
-            [
-                ("x", "X"),
-                ("y", "Y"),
-                ("n", "n"),
-                ("cka_linear", "CKA (linear)"),
-                ("cca_1", "CCA r1"),
-                ("mantel_r", "Mantel r"),
-                ("mantel_p", "Mantel p"),
-                ("distance_rho", "Distance rho"),
-                ("procrustes", "Procrustes"),
-            ],
-        )
-    )
-    md.append("\n## Figures\n\n")
-    md.extend(
-        f"### {name.removesuffix('.png')}\n\n![{name}](figures/{name})\n\n" for name in summary["figures"]
-    )
     # Copy the figures next to the report so the directory is self-contained.
     (out_dir / "figures").mkdir(exist_ok=True)
     for name in summary["figures"]:
         shutil.copyfile(root / "figures" / name, out_dir / "figures" / name)
     report_md = out_dir / "report.md"
-    report_md.write_text("".join(md), encoding="utf-8")
+    report_md.write_text(_markdown(title, summary), encoding="utf-8")
+    report_html = out_dir / "report.html"
+    report_html.write_text(_html(title, summary, root / "figures"), encoding="utf-8")
     summary_json = out_dir / "summary.json"
     summary_json.write_text(json.dumps(summary, indent=2, default=str) + "\n", encoding="utf-8")
     recorder.write(
         report_md,
         inputs=sorted(p for p in root.rglob("*") if p.is_file()),
-        outputs=[(report_md, {}), (summary_json, {})],
+        outputs=[(report_md, {}), (report_html, {}), (summary_json, {})],
         extensions={k: len(v) for k, v in summary.items()},
     )
     return summary

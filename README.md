@@ -10,7 +10,7 @@ Nextflow pipeline that connects [Sylphy](https://github.com/kren-ai-lab/sylphy),
 - **REPRESENT** fans out over `representations`. Each entry names a tool and its config: the tool's options inline, or the path to its `--config` file.
 - **CHARACTERIZE** runs `ruddy inspect univariate` (EDA) and `ruddy project pca` (standardized, `comparison_components` components) on every representation, plots PC1 and PC2 coloured by `label_column`, and runs `ruddy analyze representation` (CCA, CKA, Procrustes, Mantel, distance similarity) on the PCA scores of the requested pairs, so both spaces are scaled alike and have the same width.
 - **COMPOSE** builds each composition from blocks that are used raw, reduced with a Ruddy PCA (`reduce: N`) or filtered from their Ruddy EDA (`select: true`).  `kpnf concat` aligns blocks by id, prefixes columns with the block name and scales them; the result goes through a final Ruddy PCA and a figure.
-- **Report**: `report/report.md` and `report/summary.json` summarize everything above.
+- **Report**: `report/report.html` (self-contained, open it in a browser), `report/report.md` and `report/summary.json` summarize everything above.
 
 Across the pipeline, rows are aligned by `id`, never by position; nothing is zero-filled or imputed (a block with missing values stops the composition); column names carry the block prefix (`esm2_t6__p_0`); projections come only from Ruddy; every output has a `provenance/1` sidecar.
 
@@ -65,7 +65,7 @@ results/
   selection/         <comp>__<rep>.selection.csv (kept/dropped and reason per feature)
   compositions/      <comp>.parquet + <comp>.blocks.json
   figures/           <id>.png
-  report/            report.md, summary.json, figures/
+  report/            report.html, report.md, summary.json, figures/
   pipeline_info/     Nextflow timeline, report and trace
 ```
 

@@ -166,8 +166,11 @@ def test_report_lists_failed_steps(tmp_path):
     (tmp_path / "res" / "failed").mkdir(parents=True)
     (tmp_path / "res" / "failed" / "pca_motif.failed").write_text("Error: needs 2 finite rows | x\n")
     summary = build_report(tmp_path / "res", tmp_path / "out")
-    assert summary["failed"] == [{"analysis": "pca_motif", "error": "Error: needs 2 finite rows \\| x"}]
-    assert "## Failed steps" in (tmp_path / "out" / "report.md").read_text()
+    assert summary["failed"] == [{"analysis": "pca_motif", "error": "Error: needs 2 finite rows | x"}]
+    md = (tmp_path / "out" / "report.md").read_text()
+    assert "## Failed steps" in md and "rows \\| x" in md
+    page = (tmp_path / "out" / "report.html").read_text()
+    assert 'class="error"><h2>Failed steps' in page and "rows | x" in page
 
 
 def test_report_lists_representations_without_table(tmp_path):
