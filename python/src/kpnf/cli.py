@@ -58,7 +58,9 @@ def _parser() -> argparse.ArgumentParser:
     s.add_argument("--label-column", default=None)
     s.add_argument("--id-column", default="id")
 
-    s = sub.add_parser("report", help="Aggregate pipeline outputs into report.html, report.md and summary.json.")
+    s = sub.add_parser(
+        "report", help="Aggregate pipeline outputs into report.html, report.md and summary.json."
+    )
     s.add_argument("results_dir")
     s.add_argument("--out-dir", required=True)
     s.add_argument("--title", default="kaleidoprot-nf report")

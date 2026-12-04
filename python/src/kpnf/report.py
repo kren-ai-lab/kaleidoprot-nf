@@ -302,7 +302,7 @@ def _html(title: str, summary: dict, figures_dir: Path) -> str:
             )
             + "</tbody></table></div>"
         )
-        intro_html = f"<p>{re.sub(r'`([^`]+)`', r'<code>\1</code>', e(intro))}</p>" if intro else ""
+        intro_html = "<p>" + re.sub(r"`([^`]+)`", r"<code>\1</code>", e(intro)) + "</p>" if intro else ""
         body.append(f'<section id="s{i}"{cls}><h2>{e(heading)}</h2>{intro_html}{table}</section>')
     nav.append('<a href="#figures">Figures</a>')
     figures = "".join(
