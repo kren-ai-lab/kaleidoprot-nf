@@ -12,7 +12,7 @@
 nextflow.enable.types = true
 
 include { paramsHelp ; validateParameters } from 'plugin/nf-schema'
-include { checkParams ; comparisonPairs ; inlineConfig ; structureFiles } from './utils'
+include { checkParams ; comparisonPairs ; projectionsOf ; inlineConfig ; structureFiles } from './utils'
 
 include { VALIDATE           } from './subworkflows/validate'
 include { REPRESENT          } from './subworkflows/represent'
@@ -36,6 +36,7 @@ params {
     // Analysis options
     alignment: String = 'strict'
     projection_components: Integer = 2
+    projection: String = 'pca' // method of the 2D figures: pca | tsne | umap; each representation or composition can override it
     comparison_components: Integer = 5
     projection_scaling: String = 'standard'
     mantel_permutations: Integer = 999
@@ -100,6 +101,7 @@ workflow {
         record(
             comparison_components: params.comparison_components,
             projection_scaling: params.projection_scaling,
+            projections: projectionsOf(params),
             eda_max_columns: params.eda_max_columns,
             mantel_permutations: params.mantel_permutations,
             alignment: params.alignment,
@@ -116,6 +118,7 @@ workflow {
             selection: params.selection,
             alignment: params.alignment,
             projection_components: params.projection_components,
+            projection: params.projection,
             seed: params.seed,
             labels: labels,
             label_column: params.label_column,
@@ -138,6 +141,7 @@ workflow {
 
     eda = characterized.eda.filter { e -> e.eda != null }
     projections = characterized.pca.mix(composed.pca).filter { p -> p.pca != null }
+    projected = characterized.projected.mix(composed.projected).filter { p -> p.projection != null }
     comparisons = characterized.comparisons.filter { c -> c.comparison != null }
     figures = characterized.figures.mix(composed.figures).filter { f -> f.figure != null }
     failed = all_reps
@@ -147,11 +151,12 @@ workflow {
         .mix(characterized.figures.map { f -> f.failed })
         .mix(characterized.comparisons.map { c -> c.failed })
         .mix(composed.pca.map { p -> p.failed })
+        .mix(characterized.projected.mix(composed.projected).map { p -> p.failed })
         .mix(composed.figures.map { f -> f.failed })
         .filter { f -> f != null }
     report = KPNF_REPORT(
         reps.map { r -> r.provenance }.collect(),
-        projections.map { p -> p.pca }.collect(),
+        projections.map { p -> p.pca }.mix(projected.map { p -> p.projection }).collect(),
         comparisons.map { c -> c.comparison }.collect(),
         composed.selection.map { s -> s.report }.collect(),
         composed.compositions.map { c -> c.blocks }.collect(),
@@ -167,6 +172,7 @@ workflow {
     }
     eda             = eda.map { e -> record(eda: e.eda, provenance: e.provenance) }
     projections     = projections.map { p -> record(pca: p.pca, provenance: p.provenance) }
+        .mix(projected.map { p -> record(pca: p.projection, provenance: p.provenance) })
     comparisons     = comparisons.map { c -> record(comparison: c.comparison, provenance: c.provenance) }
     selection       = composed.selection.map { s -> record(selected: s.selected, report: s.report, provenance: s.provenance) }
     compositions    = composed.compositions.map { c -> record(matrix: c.matrix, blocks: c.blocks, provenance: c.provenance) }

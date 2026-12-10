@@ -11,6 +11,7 @@ from kpnf.cli import EXIT_DATA, EXIT_OK, main
 from kpnf.concat import concat_blocks
 from kpnf.io import KpnfError
 from kpnf.metro import metro_svg
+from kpnf.plot import plot_projection
 from kpnf.provenance import sha256
 from kpnf.report import build_report
 from kpnf.select import SelectionSettings, select_block
@@ -208,3 +209,13 @@ def test_metro_draws_runs_failures_and_compositions():
     svg = metro_svg(summary)
     assert svg.startswith("<svg") and svg.count('stroke="#dc2626"') == 2 + 1  # pca_b, rep_c, legend
     assert "PCA 3" in svg and "select 6" in svg and "artifacts only" in svg and ">ab<" in svg
+
+
+def test_plot_reads_umap_coordinates(tmp_path):
+    d = tmp_path / "umap_a"
+    d.mkdir()
+    pl.DataFrame(
+        {"id": ["s1", "s2"], "source_row_index": [0, 1], "component_1": [0.1, 0.4], "component_2": [1.0, 0.2]}
+    ).write_csv(d / "projection_coordinates.csv")
+    assert plot_projection(d, tmp_path / "a.png", title="a")["n_points"] == 2
+    assert (tmp_path / "a.png").is_file()

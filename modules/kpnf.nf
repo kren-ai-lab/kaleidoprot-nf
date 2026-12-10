@@ -118,7 +118,7 @@ process KPNF_PLOT {
     container "ghcr.io/kren-ai-lab/kpnf:${kpnfTag()}"
 
     input:
-    record(id: String, title: String, pca: Path)
+    record(id: String, title: String, projection: Path)
     labels: Path?
     label_column: String?
 
@@ -133,7 +133,7 @@ process KPNF_PLOT {
     script:
     def colour = labels && label_column ? "--labels ${labels} --label-column ${label_column}" : ''
     """
-    soft-fail figure_${id} kpnf plot ${pca} --out ${id}.png --title '${title}' ${colour}
+    soft-fail figure_${id} kpnf plot ${projection} --out ${id}.png --title '${title}' ${colour}
     """
 
     stub:

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `projection: pca | tsne | umap` chooses the method of the 2D figures (PCA by default), globally or per representation or composition: t-SNE and UMAP run with Ruddy's `-full` image and are published under `projections/`; comparisons and `reduce: N` blocks stay on PCA.
+
 ## 0.1.2
 
 - The HTML report counts every requested representation, including those without a feature table or that could not be generated, next to how many were analysed.

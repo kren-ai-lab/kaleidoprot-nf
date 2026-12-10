@@ -74,6 +74,44 @@ process RUDDY_PCA {
     """
 }
 
+// 2D t-SNE or UMAP coordinates, only for the figures; comparisons and reduced blocks stay on PCA.
+process RUDDY_PROJECT {
+    tag id
+    label 'process_medium'
+    container 'ghcr.io/kren-ai-lab/ruddy:0.2.2-full' // -full ships umap-learn
+
+    input:
+    record(id: String, title: String, method: String, scaling: String, matrix: Path)
+    seed: Integer
+
+    output:
+    record(
+        id: id,
+        title: title,
+        projection: file("${method}_${id}", optional: true),
+        provenance: file("${method}_${id}.provenance.json", optional: true),
+        failed: file("${method}_${id}.failed", optional: true)
+    )
+
+    script:
+    """
+    soft-fail ${method}_${id} ruddy -q project ${method} ${matrix} \\
+        --id-column id \\
+        --n-components 2 \\
+        --scaling ${scaling} \\
+        --non-finite exclude_features \\
+        --random-state ${seed} \\
+        --output-dir ${method}_${id}
+    """
+
+    stub:
+    """
+    mkdir -p ${method}_${id}
+    touch ${method}_${id}/projection_coordinates.csv
+    touch ${method}_${id}.provenance.json
+    """
+}
+
 process RUDDY_COMPARE {
     tag "${x} vs ${y}"
     label 'process_medium'

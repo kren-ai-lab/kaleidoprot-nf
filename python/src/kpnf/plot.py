@@ -1,4 +1,4 @@
-"""Scatter plot of a Ruddy PCA output directory, coloured by a label column."""
+"""Scatter plot of a Ruddy projection output directory (PCA, t-SNE or UMAP), coloured by a label column."""
 
 from __future__ import annotations
 
@@ -26,20 +26,27 @@ def plot_projection(
     id_column: str = "id",
 ) -> dict:
     pca_dir = Path(pca_dir)
-    scores_csv = pca_dir / "pca_scores.csv"
-    if not scores_csv.is_file():
-        raise KpnfError(f"{pca_dir}: pca_scores.csv not found; expected the output of `ruddy project pca`")
+    if (pca_dir / "pca_scores.csv").is_file():
+        scores_csv, x, y = pca_dir / "pca_scores.csv", "PC1", "PC2"
+    elif (pca_dir / "projection_coordinates.csv").is_file():
+        scores_csv, x, y = pca_dir / "projection_coordinates.csv", "component_1", "component_2"
+    else:
+        raise KpnfError(
+            f"{pca_dir}: neither pca_scores.csv nor projection_coordinates.csv found; "
+            "expected the output of `ruddy project pca|tsne|umap`"
+        )
     recorder = Recorder("plot", {"title": title, "label_column": label_column, "id_column": id_column})
     scores = pl.read_csv(scores_csv, schema_overrides={"id": pl.String}).rename(
         {"id": id_column} if id_column != "id" else {}
     )
-    if not {"PC1", "PC2"} <= set(scores.columns):
+    if not {x, y} <= set(scores.columns):
         raise KpnfError(
-            f"{scores_csv}: a 2D plot needs PC1 and PC2; see the PCA provenance for why there are fewer"
+            f"{scores_csv}: a 2D plot needs {x} and {y}; see the projection provenance for why there are fewer"
         )
     inputs = [scores_csv]
 
-    axis = {"PC1": "PC1", "PC2": "PC2"}
+    method = {"tsne": "t-SNE", "umap": "UMAP"}.get(pca_dir.name.split("_")[0])
+    axis = {x: f"{method} 1", y: f"{method} 2"} if method else {x: x, y: y}
     variance_csv = pca_dir / "pca_variance.csv"
     if variance_csv.is_file():
         var = pl.read_csv(variance_csv)
@@ -60,14 +67,14 @@ def plot_projection(
         levels = sorted(merged.get_column(label_column).unique().to_list())
         for level in levels:
             sub = merged.filter(pl.col(label_column) == level)
-            ax.scatter(sub["PC1"], sub["PC2"], s=14, alpha=0.8, label=level)
+            ax.scatter(sub[x], sub[y], s=14, alpha=0.8, label=level)
         if len(levels) <= MAX_LEGEND_LEVELS:
             ax.legend(title=label_column, fontsize=7, title_fontsize=8, frameon=False, loc="best")
         inputs.append(Path(labels))
     else:
-        ax.scatter(scores["PC1"], scores["PC2"], s=14, alpha=0.8)
-    ax.set_xlabel(axis["PC1"])
-    ax.set_ylabel(axis["PC2"])
+        ax.scatter(scores[x], scores[y], s=14, alpha=0.8)
+    ax.set_xlabel(axis[x])
+    ax.set_ylabel(axis[y])
     ax.set_title(title, fontsize=10)
     fig.tight_layout()
     Path(out).parent.mkdir(parents=True, exist_ok=True)

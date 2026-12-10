@@ -7,6 +7,7 @@ nextflow.enable.types = true
 
 include { RUDDY_PCA as RUDDY_PCA_BLOCK    } from '../modules/ruddy'
 include { RUDDY_PCA as RUDDY_PCA_COMPOSED } from '../modules/ruddy'
+include { RUDDY_PROJECT                   } from '../modules/ruddy'
 include { KPNF_SELECT                     } from '../modules/kpnf'
 include { KPNF_CONCAT                     } from '../modules/kpnf'
 include { KPNF_PLOT                       } from '../modules/kpnf'
@@ -66,6 +67,7 @@ workflow COMPOSE {
                 scaling: c.scaling,
                 alignment: c.alignment,
                 n_components: c.n_components,
+                projection: c.projection,
                 reps: ordered.collect { p -> p.rep }.toList(),
                 blocks: ordered.collect { p -> p.file }.toList(),
             )
@@ -84,10 +86,28 @@ workflow COMPOSE {
         },
         opts.seed,
     )
-    figures = KPNF_PLOT(composed.filter { p -> p.pca != null }, opts.labels, opts.label_column)
+    methods = prepared.map { c -> record(name: c.name, projection: c.projection) }
+    projected = RUDDY_PROJECT(
+        concatenated.join(methods, by: 'name').filter { c -> c.projection != 'pca' }.map { c ->
+            record(
+                id: "comp__${c.name}",
+                title: "composition ${c.name}",
+                method: c.projection,
+                scaling: 'none',
+                matrix: c.matrix,
+            )
+        },
+        opts.seed,
+    )
+    shown = composed.join(methods.map { m -> record(id: "comp__${m.name}", projection: m.projection) }, by: 'id')
+        .filter { p -> p.projection == 'pca' && p.pca != null }
+        .map { p -> record(id: p.id, title: p.title, projection: p.pca) }
+        .mix(projected.filter { p -> p.projection != null })
+    figures = KPNF_PLOT(shown, opts.labels, opts.label_column)
 
     emit:
     pca: Channel<Record> = reduced.mix(composed) // id, title, pca, provenance, failed
+    projected: Channel<Record> = projected       // id, title, projection, provenance, failed (t-SNE/UMAP only)
     selection: Channel<Record> = selected        // comp, rep, selected, report, provenance, ...
     compositions: Channel<Record> = concatenated // name, matrix, blocks, provenance
     figures: Channel<Record> = figures           // id, figure, provenance, failed
@@ -97,6 +117,7 @@ record ComposeOptions {
     selection: Map
     alignment: String
     projection_components: Integer
+    projection: String
     seed: Integer
     labels: Path?
     label_column: String?
@@ -117,6 +138,7 @@ record Composition {
     scaling: String
     alignment: String
     n_components: Integer
+    projection: String
 }
 
 def blocksOf(compositions: List<Map>) -> List<Block> {
@@ -147,6 +169,7 @@ def compositionsOf(compositions: List<Map>, opts: ComposeOptions) -> List<Compos
                 scaling: (c.scaling ?: 'block') as String,
                 alignment: (c.alignment ?: opts.alignment) as String,
                 n_components: (c.n_components ?: opts.projection_components) as Integer,
+                projection: (c.projection ?: opts.projection) as String,
             )
         }
         .toList()

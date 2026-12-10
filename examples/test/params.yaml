@@ -6,6 +6,7 @@
 #   config: the tool's options inline (what its --config file would hold), or the path to that file;
 #           checked with `<tool> validate-config` before anything runs
 #   features_source (eris only): graph_attr | pooled_attr | global_embedding | auto
+#   projection: pca | tsne | umap, the 2D figure of this representation (default: the projection param)
 representations:
   - name: esm2_t6
     tool: sylphy-embed
@@ -30,6 +31,10 @@ representations:
     config:
       representation: residue_contact_graph
     features_source: graph_attr
+
+# Figures are drawn on a 2D PCA by default; tsne or umap instead, for every entry or per representation or
+# composition with its own projection key (comparisons and reduce: N stay on PCA).
+# projection: umap
 
 # Pairwise comparison of representation spaces with `ruddy analyze representation`.
 # Unset compares every pair; otherwise list them, e.g. [[esm2_t6, roxy_composition]], or [] for none.

@@ -76,7 +76,8 @@
                                 "description": "The tool's options inline, or the path to its --config file."
                             },
                             "features_source": { "type": "string", "enum": ["auto", "global_embedding", "pooled_attr", "graph_attr"] },
-                            "pool": { "type": "string", "enum": ["mean", "mean_std", "sum", "max"] }
+                            "pool": { "type": "string", "enum": ["mean", "mean_std", "sum", "max"] },
+                            "projection": { "type": "string", "enum": ["pca", "tsne", "umap"] }
                         }
                     }
                 },
@@ -113,7 +114,8 @@
                             },
                             "scaling": { "type": "string", "enum": ["none", "standard", "block"] },
                             "alignment": { "type": "string", "enum": ["strict", "partial"] },
-                            "n_components": { "type": "integer", "minimum": 2 }
+                            "n_components": { "type": "integer", "minimum": 2 },
+                            "projection": { "type": "string", "enum": ["pca", "tsne", "umap"] }
                         }
                     }
                 }
@@ -140,6 +142,12 @@
                     "default": 5,
                     "minimum": 2,
                     "description": "PCA components of each representation; pairs are compared on these scores."
+                },
+                "projection": {
+                    "type": "string",
+                    "default": "pca",
+                    "enum": ["pca", "tsne", "umap"],
+                    "description": "Default method of the 2D figures; each representation or composition can set its own projection. Comparisons and reduced composition blocks always use PCA."
                 },
                 "projection_scaling": {
                     "type": "string",

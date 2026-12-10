@@ -50,7 +50,7 @@ def _parser() -> argparse.ArgumentParser:
     s.add_argument("--scaling", choices=["none", "standard", "block"], default="standard")
     s.add_argument("--alignment", choices=["strict", "partial"], default="strict")
 
-    s = sub.add_parser("plot", help="Scatter plot of a Ruddy PCA directory.")
+    s = sub.add_parser("plot", help="Scatter plot of a Ruddy projection directory (PCA, t-SNE or UMAP).")
     s.add_argument("pca_dir")
     s.add_argument("--out", required=True)
     s.add_argument("--title", required=True)

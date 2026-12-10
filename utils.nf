@@ -73,3 +73,9 @@ def structureFiles(manifest) {
         p.startsWith('/') ? file(p, checkIfExists: true) : file(manifest.parent.resolve(p).toString(), checkIfExists: true)
     }
 }
+
+def projectionsOf(p) {
+    def out = [:]
+    p.representations.each { r -> out[r.name] = r.projection ?: p.projection }
+    return out
+}

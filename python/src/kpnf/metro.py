@@ -35,7 +35,9 @@ def _lines(summary: dict) -> list[dict]:
             steps = ["fail", "none", "none", "none"]
         else:
             pca = "fail" if f"pca_{n}" in failed else "ok"
-            figure = "none" if pca == "fail" else ("fail" if f"figure_{n}" in failed else "ok")
+            # With projection: tsne|umap the figure is drawn on its own projection, which can fail on its own.
+            figure_failed = failed & {f"figure_{n}", f"tsne_{n}", f"umap_{n}"}
+            figure = "none" if pca == "fail" else ("fail" if figure_failed else "ok")
             steps = ["ok", "fail" if f"eda_{n}" in failed else "ok", pca, figure]
         lines.append({"name": n, "tool": tools.get(n, ""), "steps": steps})
     order = list(_TOOL_COLOURS)
