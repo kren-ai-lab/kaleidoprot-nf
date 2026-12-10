@@ -331,7 +331,9 @@ def _html(title: str, summary: dict, figures_dir: Path) -> str:
         f'<div class="stat{" bad" if label == "failed steps" and n else ""}"><b>{n}</b>{label}</div>'
         for n, label in counts
     )
+    logos = {n: base64.b64encode((_ASSETS / f"{n}.webp").read_bytes()).decode() for n in _LOGOS}
     return _HTML.format(
+        **logos,
         title=e(title),
         nav="".join(nav),
         stats=stats,
@@ -340,15 +342,24 @@ def _html(title: str, summary: dict, figures_dir: Path) -> str:
     )
 
 
+_ASSETS = Path(__file__).parent / "assets"
+_LOGOS = ["krenai", "krenai-dark", "peaccel"]
 _HTML = """<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{title}</title><style>
 :root {{ --bg: #fafaf9; --fg: #1c1917; --muted: #78716c; --line: #e7e5e4; --card: #fff; --accent: #4f46e5;
   --warn-bg: #fffbeb; --warn-line: #f59e0b; --bad: #b91c1c; --bad-bg: #fef2f2; }}
 @media (prefers-color-scheme: dark) {{ :root:not([data-theme="light"]) {{ --bg: #1c1917; --fg: #f5f5f4; --muted: #a8a29e; --line: #44403c; --card: #292524; --accent: #a5b4fc;
-  --warn-bg: #3a2e12; --warn-line: #d97706; --bad: #f87171; --bad-bg: #3b1d1d; }} }}
+  --warn-bg: #3a2e12; --warn-line: #d97706; --bad: #f87171; --bad-bg: #3b1d1d; }}
+  :root:not([data-theme="light"]) .light {{ display: none; }} :root:not([data-theme="light"]) .dark {{ display: inline; }} }}
 :root[data-theme="dark"] {{ --bg: #1c1917; --fg: #f5f5f4; --muted: #a8a29e; --line: #44403c; --card: #292524; --accent: #a5b4fc;
   --warn-bg: #3a2e12; --warn-line: #d97706; --bad: #f87171; --bad-bg: #3b1d1d; }}
+:root[data-theme="dark"] .light {{ display: none; }} :root[data-theme="dark"] .dark {{ display: inline; }}
+.dark {{ display: none; }}
+header {{ display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 16px; }}
+header h1 {{ margin: 0; }}
+.logos {{ display: flex; align-items: center; gap: 20px; }}
+.logos img {{ height: 40px; vertical-align: middle; }}
 nav button {{ margin-top: 16px; width: 100%; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px;
   background: var(--card); color: var(--fg); font: inherit; cursor: pointer; }}
 * {{ box-sizing: border-box; }}
@@ -392,7 +403,9 @@ figure img {{ width: 100%; display: block; }}
   .figures {{ grid-template-columns: 1fr; }} }}
 </style></head><body>
 <nav><strong>{title}</strong>{nav}<button id="theme" type="button">Toggle theme</button></nav>
-<main><h1>{title}</h1><div class="stats">{stats}</div>{body}
+<main><header><h1>{title}</h1><div class="logos">
+<a href="https://krenai.cl"><img class="light" alt="Kren-AI Lab" src="data:image/webp;base64,{krenai}"><img class="dark" alt="Kren-AI Lab" src="data:image/webp;base64,{krenai-dark}"></a>
+<a href="https://www.peaccel.com"><img alt="PEACCEL" src="data:image/webp;base64,{peaccel}"></a></div></header><div class="stats">{stats}</div>{body}
 <section id="figures"><h2>Figures</h2><div class="figures">{figures}</div></section></main>
 <script>
 // Light/dark selector; follows the system until the reader picks one, remembered per browser when storage works.
