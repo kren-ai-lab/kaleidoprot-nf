@@ -316,8 +316,13 @@ def _html(title: str, summary: dict, figures_dir: Path) -> str:
         f'{base64.b64encode((figures_dir / n).read_bytes()).decode()}"></figure>'
         for n in summary["figures"]
     )
+    generated_failed = [f for f in summary["failed"] if f["analysis"].startswith("rep_")]
     counts = [
-        (len(summary["representations"]), "representations"),
+        (
+            len(summary["representations"]) + len(summary["no_table"]) + len(generated_failed),
+            "representations",
+        ),
+        (len(summary["representations"]), "analysed"),
         (len(summary["compositions"]), "compositions"),
         (len(summary["comparisons"]), "comparisons"),
         (len(summary["failed"]), "failed steps"),

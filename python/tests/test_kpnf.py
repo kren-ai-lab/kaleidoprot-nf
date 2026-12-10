@@ -180,6 +180,8 @@ def test_report_lists_representations_without_table(tmp_path):
     summary = build_report(tmp_path / "res", tmp_path / "out")
     assert summary["no_table"] == [{"name": "distogram"}] and summary["failed"] == []
     assert "## Representations without a feature table" in (tmp_path / "out" / "report.md").read_text()
+    page = (tmp_path / "out" / "report.html").read_text()
+    assert "<b>1</b>representations" in page and "<b>0</b>analysed" in page
 
 
 def test_report_skips_artifacts_and_records_inputs(tmp_path):
