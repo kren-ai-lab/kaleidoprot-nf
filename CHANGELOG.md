@@ -1,5 +1,7 @@
 # Changelog
 
+## Unreleased
+
 ## 0.1.2
 
 - The HTML report counts every requested representation, including those without a feature table or that could not be generated, next to how many were analysed.
