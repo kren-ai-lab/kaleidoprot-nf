@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.2
 
 - The HTML report counts every requested representation, including those without a feature table or that could not be generated, next to how many were analysed.
 - The HTML report carries the Kren-AI Lab and PEACCEL logos, with variants for light and dark mode.
