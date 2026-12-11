@@ -103,7 +103,7 @@ workflow COMPOSE {
         .filter { p -> p.projection == 'pca' && p.pca != null }
         .map { p -> record(id: p.id, title: p.title, projection: p.pca) }
         .mix(projected.filter { p -> p.projection != null })
-    figures = KPNF_PLOT(shown, opts.labels, opts.label_column)
+    figures = KPNF_PLOT(shown, opts.labels, opts.label_column, opts.label_type)
 
     emit:
     pca: Channel<Record> = reduced.mix(composed) // id, title, pca, provenance, failed
@@ -121,6 +121,7 @@ record ComposeOptions {
     seed: Integer
     labels: Path?
     label_column: String?
+    label_type: String
 }
 
 record Block {

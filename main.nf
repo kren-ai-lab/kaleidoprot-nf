@@ -26,6 +26,7 @@ params {
     input: Path?
     seq_column: String = 'sequence'
     label_column: String?
+    label_type: String = 'auto' // auto | categorical | continuous
     structures: Path?
 
     // Workflow definition (normally given with -params-file, see examples/test/params.yaml)
@@ -110,6 +111,7 @@ workflow {
             seed: params.seed,
             labels: labels,
             label_column: params.label_column,
+            label_type: params.label_type,
         ),
     )
     composed = COMPOSE(
@@ -124,6 +126,7 @@ workflow {
             seed: params.seed,
             labels: labels,
             label_column: params.label_column,
+            label_type: params.label_type,
         ),
     )
 
@@ -167,6 +170,7 @@ workflow {
         all_reps.map { r -> r.no_table }.filter { f -> f != null }.collect(),
         labels,
         params.label_column,
+        params.label_type,
     )
 
     publish:

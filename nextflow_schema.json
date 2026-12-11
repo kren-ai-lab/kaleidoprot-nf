@@ -26,6 +26,12 @@
                     "type": "string",
                     "description": "Column of `input` used to colour the figures."
                 },
+                "label_type": {
+                    "type": "string",
+                    "default": "auto",
+                    "enum": ["auto", "categorical", "continuous"],
+                    "description": "How `label_column` colours the figures: `categorical` (one colour per value), `continuous` (colour scale) or `auto` (continuous for decimal columns)."
+                },
                 "structures": {
                     "type": "string",
                     "format": "file-path",

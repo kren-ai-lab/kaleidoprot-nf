@@ -157,6 +157,7 @@ process KPNF_PLOT {
     record(id: String, title: String, projection: Path)
     labels: Path?
     label_column: String?
+    label_type: String
 
     output:
     record(
@@ -167,7 +168,7 @@ process KPNF_PLOT {
     )
 
     script:
-    def colour = labels && label_column ? "--labels ${labels} --label-column ${label_column}" : ''
+    def colour = labels && label_column ? "--labels ${labels} --label-column ${label_column} --label-type ${label_type}" : ''
     """
     soft-fail figure_${id} kpnf plot ${projection} --out ${id}.png --title '${title}' ${colour}
     """
@@ -194,6 +195,7 @@ process KPNF_REPORT {
     no_table: Bag<Path>
     labels: Path?
     label_column: String?
+    label_type: String
 
     stage:
     stageAs representations, 'results/representations/*'
@@ -209,7 +211,7 @@ process KPNF_REPORT {
     file('report')
 
     script:
-    def colour = labels && label_column ? "--labels ${labels} --label-column ${label_column}" : ''
+    def colour = labels && label_column ? "--labels ${labels} --label-column ${label_column} --label-type ${label_type}" : ''
     """
     kpnf report results --out-dir report ${colour} > /dev/null
     """

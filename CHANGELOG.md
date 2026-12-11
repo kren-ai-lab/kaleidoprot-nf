@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `label_type: auto | categorical | continuous` colours the figures by a numeric `label_column` with a colour scale (viridis, colour bar in the PNG and the report). `auto`, the default, treats decimal columns as continuous; integer codes stay categorical.
+
 ## 0.2.0
 
 - The HTML report draws the projection figures as SVG from the scores, coloured by `label_column` with the id and label of each point on hover. The PNGs are still published in `figures/` and stand in for figures above 5000 points.

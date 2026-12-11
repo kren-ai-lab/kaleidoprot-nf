@@ -66,6 +66,7 @@ def _parser() -> argparse.ArgumentParser:
     s.add_argument("--title", required=True)
     s.add_argument("--labels", default=None, help="Table with the id column and the label column.")
     s.add_argument("--label-column", default=None)
+    s.add_argument("--label-type", choices=["auto", "categorical", "continuous"], default="auto")
     s.add_argument("--id-column", default="id")
 
     s = sub.add_parser(
@@ -76,6 +77,7 @@ def _parser() -> argparse.ArgumentParser:
     s.add_argument("--title", default="kaleidoprot-nf report")
     s.add_argument("--labels", default=None, help="Table with the id column and the label column.")
     s.add_argument("--label-column", default=None)
+    s.add_argument("--label-type", choices=["auto", "categorical", "continuous"], default="auto")
     return p
 
 
@@ -126,6 +128,7 @@ def _run(args: argparse.Namespace) -> dict | int:
             title=args.title,
             labels=args.labels,
             label_column=args.label_column,
+            label_type=args.label_type,
             id_column=args.id_column,
         )
     if args.command == "report":
@@ -137,6 +140,7 @@ def _run(args: argparse.Namespace) -> dict | int:
             title=args.title,
             labels=args.labels,
             label_column=args.label_column,
+            label_type=args.label_type,
         )
         return {k: len(v) for k, v in s.items()}
     raise AssertionError(args.command)

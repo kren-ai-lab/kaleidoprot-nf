@@ -48,7 +48,7 @@ workflow CHARACTERIZE {
     shown = done.filter { p -> opts.projections[p.id] == 'pca' }
         .map { p -> record(id: p.id, title: p.title, projection: p.pca) }
         .mix(projected.filter { p -> p.projection != null })
-    figures = KPNF_PLOT(shown, opts.labels, opts.label_column)
+    figures = KPNF_PLOT(shown, opts.labels, opts.label_column, opts.label_type)
 
     // Raw matrices make CCA degenerate (features >= samples), let large-magnitude columns dominate CKA and
     // Mantel, and rule out Procrustes (different widths); standardized PCA scores of equal width avoid all three.
@@ -82,6 +82,7 @@ record AnalysisOptions {
     seed: Integer
     labels: Path?        // table with id + label column
     label_column: String?
+    label_type: String
 }
 
 record Eda {

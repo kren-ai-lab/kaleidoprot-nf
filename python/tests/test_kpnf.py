@@ -9,12 +9,13 @@ import numpy as np
 import polars as pl
 import pytest
 
+from kpnf.charts import scatter
 from kpnf.cli import EXIT_DATA, EXIT_OK, main
 from kpnf.concat import concat_blocks
 from kpnf.external import import_table
 from kpnf.io import KpnfError
 from kpnf.metro import metro_svg
-from kpnf.plot import plot_projection
+from kpnf.plot import load_projection, plot_projection
 from kpnf.provenance import sha256
 from kpnf.report import build_report
 from kpnf.select import SelectionSettings, select_block
@@ -222,6 +223,32 @@ def test_plot_reads_umap_coordinates(tmp_path):
     ).write_csv(d / "projection_coordinates.csv")
     assert plot_projection(d, tmp_path / "a.png", title="a")["n_points"] == 2
     assert (tmp_path / "a.png").is_file()
+
+
+def test_continuous_labels(tmp_path):
+    d = tmp_path / "pca_a"
+    d.mkdir()
+    (d / "pca_scores.csv").write_text("id,PC1,PC2\ns1,0,0\ns2,1,1\ns3,2,0\n")
+    labels = tmp_path / "labels.csv"
+    labels.write_text("id,ph,cluster,family\ns1,4.5,1,a\ns2,7.25,2,b\n")  # s3 unlabelled
+    kind = {
+        (col, t): load_projection(d, labels=labels, label_column=col, label_type=t)[0].schema["label"]
+        for col, t in [("ph", "auto"), ("cluster", "auto"), ("cluster", "continuous"), ("ph", "categorical")]
+    }
+    assert kind == {
+        ("ph", "auto"): pl.Float64,
+        ("cluster", "auto"): pl.String,  # integer codes stay categorical unless asked
+        ("cluster", "continuous"): pl.Float64,
+        ("ph", "categorical"): pl.String,
+    }
+    with pytest.raises(KpnfError, match="not numeric"):
+        load_projection(d, labels=labels, label_column="family", label_type="continuous")
+    summary = plot_projection(d, tmp_path / "a.png", title="a", labels=labels, label_column="ph")
+    assert summary == {"n_points": 3, "n_unlabelled": 1}
+    points, axes, _ = load_projection(d, labels=labels, label_column="ph")
+    svg = scatter(points, axes, "a", "ph")
+    assert "<title>s2 · 7.25</title>" in svg and "<title>s3 · (no label)</title>" in svg
+    assert ">4.5<" in svg and ">7.25<" in svg  # colour bar ends
 
 
 def test_import_external_table(tmp_path):

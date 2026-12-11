@@ -5,8 +5,12 @@ from __future__ import annotations
 
 from html import escape
 
+import matplotlib
 import numpy as np
 import polars as pl
+from matplotlib.colors import to_hex
+
+from kpnf.plot import CMAP
 
 REASON_COLOURS = {
     "kept": "#16a34a",
@@ -204,6 +208,22 @@ _PALETTE = [
     "#17becf",
 ]
 MAX_SCATTER_POINTS = 5000
+_MISSING = "#bbbbbb"
+
+
+def _colourbar(x: float, y: float, lo: float, hi: float, ramp, title: str | None) -> list[str]:
+    """Vertical colour scale, high values on top; stacked rects since gradient ids would clash between scatters."""
+    steps, h = 40, 160
+    parts = [f'<text x="{x}" y="{y + 8}" class="small">{escape(title)}</text>'] if title else []
+    top = y + 18
+    for k in range(steps):
+        v = hi - (hi - lo) * (k + 0.5) / steps
+        parts.append(
+            f'<rect x="{x}" y="{top + k * h / steps:.1f}" width="12" height="{h / steps + 0.5:.1f}" fill="{ramp(v)}"/>'
+        )
+    parts.append(f'<text x="{x + 16}" y="{top + 8}" class="small">{hi:.3g}</text>')
+    parts.append(f'<text x="{x + 16}" y="{top + h}" class="small">{lo:.3g}</text>')
+    return parts
 
 
 def _ticks(lo: float, hi: float) -> list[float]:
@@ -249,15 +269,32 @@ def scatter(points: pl.DataFrame, axes: tuple[str, str], title: str, label_colum
         f'<text x="12" y="{top + ph / 2}" class="small" text-anchor="middle" '
         f'transform="rotate(-90 12 {top + ph / 2})">{escape(axes[1])}</text>'
     )
-    labels = (
-        points.get_column("label").fill_null("(no label)").to_list() if "label" in points.columns else None
-    )
-    levels = sorted(set(labels)) if labels else []
-    colour = {lv: _PALETTE[i % len(_PALETTE)] for i, lv in enumerate(levels)}
     ids = points.get_column("id").to_list()
+    if "label" in points.columns and points.schema["label"] == pl.Float64:
+        values = points.get_column("label").to_numpy()
+        known = values[np.isfinite(values)]
+        lo, hi = (float(known.min()), float(known.max())) if known.size else (0.0, 1.0)
+        cmap = matplotlib.colormaps[CMAP]
+
+        def ramp(v: float) -> str:
+            return to_hex(cmap((v - lo) / (hi - lo) if hi > lo else 0.5))
+
+        fills = [ramp(v) if np.isfinite(v) else _MISSING for v in values]
+        tips = [f"{i} · {v:g}" if np.isfinite(v) else f"{i} · (no label)" for i, v in zip(ids, values)]
+        levels = []
+        parts += _colourbar(left + pw + 14, top + 4, lo, hi, ramp, label_column)
+    else:
+        labels = (
+            points.get_column("label").fill_null("(no label)").to_list()
+            if "label" in points.columns
+            else None
+        )
+        levels = sorted(set(labels)) if labels else []
+        colour = {lv: _PALETTE[i % len(_PALETTE)] for i, lv in enumerate(levels)}
+        fills = [colour[lv] for lv in labels] if labels else [_PALETTE[0]] * len(ids)
+        tips = [f"{i} · {lv}" for i, lv in zip(ids, labels)] if labels else [str(i) for i in ids]
     for i in np.flatnonzero(ok):
-        c = colour[labels[i]] if labels else _PALETTE[0]
-        tip = f"{ids[i]} · {labels[i]}" if labels else str(ids[i])
+        c, tip = fills[i], tips[i]
         parts.append(
             f'<circle cx="{sx(x[i]):.1f}" cy="{sy(y[i]):.1f}" r="3.5" fill="{c}" fill-opacity="0.8">'
             f"<title>{escape(tip)}</title></circle>"

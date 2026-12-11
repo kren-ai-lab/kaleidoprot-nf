@@ -203,7 +203,9 @@ def _redundancy(root: Path, method: str) -> tuple[dict[str, np.ndarray], list[st
     return profiles, skipped
 
 
-def _scatters(root: Path, summary: dict, labels: Path | None, label_column: str | None) -> dict[str, str]:
+def _scatters(
+    root: Path, summary: dict, labels: Path | None, label_column: str | None, label_type: str
+) -> dict[str, str]:
     """Figure name -> SVG scatter of the projection it was drawn from; figures with too many points keep the PNG."""
     from kpnf.plot import load_projection
 
@@ -217,7 +219,9 @@ def _scatters(root: Path, summary: dict, labels: Path | None, label_column: str 
         if source is None:
             continue
         try:
-            points, axes, _ = load_projection(source, labels=labels, label_column=label_column)
+            points, axes, _ = load_projection(
+                source, labels=labels, label_column=label_column, label_type=label_type
+            )
         except KpnfError:
             continue
         if points.height > MAX_SCATTER_POINTS:
@@ -426,10 +430,11 @@ def build_report(
     title: str = "kaleidoprot-nf report",
     labels: str | Path | None = None,
     label_column: str | None = None,
+    label_type: str = "auto",
 ) -> dict:
     root, out_dir = Path(results_dir), Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
-    recorder = Recorder("report", {"title": title, "label_column": label_column})
+    recorder = Recorder("report", {"title": title, "label_column": label_column, "label_type": label_type})
     summary = {
         "representations": _representations(root),
         "projections": _projections(root),
@@ -461,7 +466,7 @@ def build_report(
     (out_dir / "figures").mkdir(exist_ok=True)
     for name in summary["figures"]:
         shutil.copyfile(root / "figures" / name, out_dir / "figures" / name)
-    scatters = _scatters(root, summary, Path(labels) if labels else None, label_column)
+    scatters = _scatters(root, summary, Path(labels) if labels else None, label_column, label_type)
     md, page = _render(title, summary, root / "figures", charts, scatters)
     report_md = out_dir / "report.md"
     report_md.write_text(md, encoding="utf-8")
