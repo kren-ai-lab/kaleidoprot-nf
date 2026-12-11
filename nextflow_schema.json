@@ -167,7 +167,12 @@
                     "description": "Scaling before each representation's PCA."
                 },
                 "mantel_permutations": { "type": "integer", "default": 999, "minimum": 1 },
-                "eda_max_columns": { "type": "integer", "default": 5000, "minimum": 1 },
+                "eda_max_columns": {
+                    "type": "integer",
+                    "default": 5000,
+                    "minimum": 1,
+                    "description": "Maximum columns of a representation for the EDA's pairwise completeness; a wider representation fails its EDA."
+                },
                 "seed": { "type": "integer", "default": 0 },
                 "selection": {
                     "type": "object",
