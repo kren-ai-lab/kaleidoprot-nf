@@ -46,7 +46,7 @@ def _lines(summary: dict) -> list[dict]:
     )
 
 
-def _blocks(summary: dict) -> dict[str, list[tuple[str, str]]]:
+def block_origins(summary: dict) -> dict[str, list[tuple[str, str]]]:
     """Composition name -> [(representation, how it entered: 'raw 20', 'PCA 3', 'select 8')]."""
     selected = {(s["composition"], s["block"]) for s in summary["selection"]}
     reduced = {p["id"] for p in summary["projections"]}
@@ -86,7 +86,7 @@ def metro_svg(summary: dict) -> str:
     lines = _lines(summary)
     if not lines:
         return ""
-    compositions = _blocks(summary)
+    compositions = block_origins(summary)
     failed = {f["analysis"] for f in summary["failed"]}
     y_of = {line["name"]: _TOP + i * _ROW for i, line in enumerate(lines)}
     colour_of = {line["name"]: _TOOL_COLOURS.get(line["tool"], _OTHER) for line in lines}

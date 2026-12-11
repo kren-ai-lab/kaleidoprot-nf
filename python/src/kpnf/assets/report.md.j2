@@ -1,0 +1,29 @@
+# {{ title }}
+{% for s in sections %}
+
+## {{ s.title }}
+
+{% if s.intro %}
+{{ s.intro }}
+
+{% endif %}
+{% if s.rows %}
+| {{ s.columns | map(attribute="title") | join(" | ") }} |
+|{% for c in s.columns %}---|{% endfor %}
+
+{% for row in s.rows %}
+| {{ row | map("md_cell") | join(" | ") }} |
+{% endfor %}
+{% else %}
+_none_
+{% endif %}
+{% endfor %}
+
+## Figures
+
+{% for f in figures %}
+### {{ f.name | replace(".png", "") }}
+
+![{{ f.name }}](figures/{{ f.name }})
+
+{% endfor %}

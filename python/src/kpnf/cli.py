@@ -74,6 +74,8 @@ def _parser() -> argparse.ArgumentParser:
     s.add_argument("results_dir")
     s.add_argument("--out-dir", required=True)
     s.add_argument("--title", default="kaleidoprot-nf report")
+    s.add_argument("--labels", default=None, help="Table with the id column and the label column.")
+    s.add_argument("--label-column", default=None)
     return p
 
 
@@ -129,7 +131,13 @@ def _run(args: argparse.Namespace) -> dict | int:
     if args.command == "report":
         from kpnf.report import build_report
 
-        s = build_report(args.results_dir, args.out_dir, title=args.title)
+        s = build_report(
+            args.results_dir,
+            args.out_dir,
+            title=args.title,
+            labels=args.labels,
+            label_column=args.label_column,
+        )
         return {k: len(v) for k, v in s.items()}
     raise AssertionError(args.command)
 

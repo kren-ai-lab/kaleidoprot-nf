@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import json
+import re
+import shutil
 from pathlib import Path
 
 import numpy as np
@@ -173,7 +175,7 @@ def test_report_lists_failed_steps(tmp_path):
     md = (tmp_path / "out" / "report.md").read_text()
     assert "## Failed steps" in md and "rows \\| x" in md
     page = (tmp_path / "out" / "report.html").read_text()
-    assert 'class="error"><h2>Failed steps' in page and "rows | x" in page
+    assert re.search(r'class="error">\s*<h2>Failed steps', page) and "rows | x" in page
 
 
 def test_report_lists_representations_without_table(tmp_path):
@@ -245,3 +247,38 @@ def test_import_external_table(tmp_path):
         src.write_text(text)
         with pytest.raises(KpnfError, match=msg):
             import_table(src, tmp_path / "x.parquet", id_column="seq_id", input_table=tmp_path / "input.csv")
+
+
+def test_report_charts(block, tmp_path):
+    matrix, eda = block
+    res = tmp_path / "res"
+    (res / "representations").mkdir(parents=True)
+    (res / "selection").mkdir()
+    shutil.copy(matrix, res / "representations" / "m.parquet")
+    select_block(
+        matrix,
+        eda,
+        res / "selection" / "c__m.selected.parquet",
+        res / "selection" / "c__m.selection.csv",
+        settings=SelectionSettings(max_missing=0.5),
+    )
+    (res / "comparisons" / "cmp_m__n").mkdir(parents=True)
+    (res / "comparisons" / "cmp_m__n" / "cka.csv").write_text("kernel,cka\nlinear,0.42\n")
+    (res / "projections" / "pca_m").mkdir(parents=True)
+    (res / "projections" / "pca_m" / "pca_scores.csv").write_text("id,PC1,PC2\ns1,0.1,1\ns2,0.5,-1\n")
+    (res / "figures").mkdir()
+    (res / "figures" / "m.png").write_bytes(b"png")
+    (tmp_path / "labels.csv").write_text("id,family\ns1,globin\ns2,kunitz\n")
+    summary = build_report(res, tmp_path / "out", labels=tmp_path / "labels.csv", label_column="family")
+    assert summary["redundancy"][0]["name"] == "m"
+    assert summary["redundancy"][0]["above_threshold"] > 0  # a and a_copy
+    assert summary["selection"][0]["reasons"]["redundant"] == 1
+    page = (tmp_path / "out" / "report.html").read_text()
+    assert "<title>s2 · kunitz</title>" in page  # the scatter is drawn from the scores, not the PNG
+    for label in (
+        "Largest |rho| of each feature",
+        "Features kept and dropped",
+        "Similarity between representations",
+        "Projection m",
+    ):
+        assert f'aria-label="{label}' in page

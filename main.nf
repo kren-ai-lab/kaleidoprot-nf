@@ -157,14 +157,16 @@ workflow {
         .mix(composed.figures.map { f -> f.failed })
         .filter { f -> f != null }
     report = KPNF_REPORT(
-        reps.map { r -> r.provenance }.collect(),
+        reps.map { r -> r.provenance }.mix(reps.map { r -> r.matrix }).collect(), // matrices: redundancy profile
         projections.map { p -> p.pca }.mix(projected.map { p -> p.projection }).collect(),
         comparisons.map { c -> c.comparison }.collect(),
-        composed.selection.map { s -> s.report }.collect(),
+        composed.selection.map { s -> s.report }.mix(composed.selection.map { s -> s.provenance }).collect(), // sidecars: abs_rho
         composed.compositions.map { c -> c.blocks }.collect(),
         figures.map { f -> f.figure }.collect(),
         failed.collect(),
         all_reps.map { r -> r.no_table }.filter { f -> f != null }.collect(),
+        labels,
+        params.label_column,
     )
 
     publish:

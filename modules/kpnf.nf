@@ -192,6 +192,8 @@ process KPNF_REPORT {
     figures: Bag<Path>
     failed: Bag<Path>
     no_table: Bag<Path>
+    labels: Path?
+    label_column: String?
 
     stage:
     stageAs representations, 'results/representations/*'
@@ -207,8 +209,9 @@ process KPNF_REPORT {
     file('report')
 
     script:
+    def colour = labels && label_column ? "--labels ${labels} --label-column ${label_column}" : ''
     """
-    kpnf report results --out-dir report > /dev/null
+    kpnf report results --out-dir report ${colour} > /dev/null
     """
 
     stub:

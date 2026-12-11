@@ -2,10 +2,10 @@
 
 Expected layout of ``results_dir`` (the pipeline stages everything under these names):
 
-- ``representations/<rep>.<ext>.provenance.json`` sidecars of each representation matrix
+- ``representations/<rep>.<ext>`` matrices and their ``.provenance.json`` sidecars
 - ``projections/pca_<id>/`` Ruddy PCA directories (``pca_variance.csv``)
 - ``comparisons/cmp_<a>__<b>/`` ``ruddy analyze representation`` directories
-- ``selection/<comp>__<rep>.selection.csv`` selection reports
+- ``selection/<comp>__<rep>.selection.csv`` selection reports, with the selection's ``.provenance.json`` sidecars
 - ``compositions/<comp>.blocks.json`` block maps written by ``kpnf concat``
 - ``figures/<id>.png``
 """
@@ -13,16 +13,27 @@ Expected layout of ``results_dir`` (the pipeline stages everything under these n
 from __future__ import annotations
 
 import base64
-import html
 import json
 import re
 import shutil
 from pathlib import Path
 from typing import Any
 
+import jinja2
+import numpy as np
 import polars as pl
+from markupsafe import Markup, escape
 
-from kpnf.metro import metro_svg
+from kpnf.charts import (
+    MAX_SCATTER_POINTS,
+    composition_bars,
+    redundancy_violins,
+    scatter,
+    selection_bars,
+    similarity_heatmap,
+)
+from kpnf.io import KpnfError, read_table, split_matrix
+from kpnf.metro import block_origins, metro_svg
 from kpnf.provenance import Recorder
 
 
@@ -129,6 +140,7 @@ def _selections(root: Path) -> list[dict]:
                 "n_in": df.height,
                 "n_kept": df.filter(pl.col("status") == "kept").height,
                 "dropped": ", ".join(f"{r}: {n}" for r, n in dropped.iter_rows()) or "none",
+                "reasons": dict(dropped.iter_rows()),
             }
         )
     return rows
@@ -151,6 +163,72 @@ def _compositions(root: Path) -> list[dict]:
             }
         )
     return rows
+
+
+# Above this many features the |rho| matrix gets too large for the report (features^2 floats).
+_REDUNDANCY_MAX_FEATURES = 5000
+
+
+def _selection_settings(root: Path) -> tuple[float | None, str]:
+    """abs_rho threshold and correlation method of the run's feature selection, if any block was selected."""
+    for sidecar in sorted((root / "selection").glob("*.provenance.json")):
+        params = json.loads(sidecar.read_text(encoding="utf-8")).get("parameters") or {}
+        if "abs_rho" in params:
+            return float(params["abs_rho"]), params.get("method") or "spearman"
+    return None, "spearman"
+
+
+def _redundancy(root: Path, method: str) -> tuple[dict[str, np.ndarray], list[str]]:
+    """Each representation's largest |rho| of every non-constant feature with any other one."""
+    from kpnf.select import _abs_corr
+
+    profiles, skipped = {}, []
+    for path in sorted((root / "representations").glob("*")):
+        if path.suffix not in {".csv", ".tsv", ".parquet"}:
+            continue
+        name = path.name.split(".")[0]
+        try:
+            _, _, x = split_matrix(read_table(path), "id", source=path.name)
+        except KpnfError:
+            continue  # not a plain feature matrix; the profile is only an overview
+        x = x[:, np.nanstd(x, axis=0) > 0]
+        if x.shape[1] > _REDUNDANCY_MAX_FEATURES:
+            skipped.append(name)
+            continue
+        if x.shape[1] < 2:
+            continue
+        corr = _abs_corr(x, method)
+        np.fill_diagonal(corr, 0.0)
+        profiles[name] = corr.max(axis=0)
+    return profiles, skipped
+
+
+def _scatters(root: Path, summary: dict, labels: Path | None, label_column: str | None) -> dict[str, str]:
+    """Figure name -> SVG scatter of the projection it was drawn from; figures with too many points keep the PNG."""
+    from kpnf.plot import load_projection
+
+    tools = {r["name"]: r["tool"].split()[0] for r in summary["representations"]}
+    out = {}
+    for name in summary["figures"]:
+        fid = name.removesuffix(".png")
+        # The figure is drawn on the representation's own projection; PCA only when it has no other.
+        dirs = [root / "projections" / f"{m}_{fid}" for m in ("tsne", "umap", "pca")]
+        source = next((d for d in dirs if d.is_dir()), None)
+        if source is None:
+            continue
+        try:
+            points, axes, _ = load_projection(source, labels=labels, label_column=label_column)
+        except KpnfError:
+            continue
+        if points.height > MAX_SCATTER_POINTS:
+            continue
+        title = (
+            f"composition {fid.removeprefix('comp__')}"
+            if fid.startswith("comp__")
+            else f"{fid} ({tools.get(fid, '')})"
+        )
+        out[name] = scatter(points, axes, title.replace(" ()", ""), label_column)
+    return out
 
 
 def _failed(root: Path) -> list[dict]:
@@ -258,67 +336,32 @@ _SECTIONS = [
 ]
 
 
-def _sections(summary: dict) -> list[tuple[str, str, list[dict], list[tuple[str, str]], str]]:
-    notices = [(t, i, summary[k], c, kind) for t, i, k, c, kind in _NOTICES if summary[k]]
-    return notices + [(t, i, summary[k], c, "") for t, i, k, c in _SECTIONS]
-
-
-def _md_table(rows: list[dict], columns: list[tuple[str, str]]) -> str:
-    if not rows:
-        return "_none_\n"
-    head = "| " + " | ".join(t for _, t in columns) + " |\n|" + "---|" * len(columns) + "\n"
-    body = "".join(
-        "| " + " | ".join(_fmt(r.get(k)).replace("|", "\\|") for k, _ in columns) + " |\n" for r in rows
-    )
-    return head + body
-
-
-def _markdown(title: str, summary: dict) -> str:
-    md = [f"# {title}\n"]
-    for heading, intro, rows, columns, _ in _sections(summary):
-        md.append(f"\n## {heading}\n\n" + (f"{intro}\n\n" if intro else "") + _md_table(rows, columns))
-    md.append("\n## Figures\n\n")
-    md.extend(f"### {n.removesuffix('.png')}\n\n![{n}](figures/{n})\n\n" for n in summary["figures"])
-    return "".join(md)
-
-
-def _html(title: str, summary: dict, figures_dir: Path) -> str:
-    e = html.escape
-    sections = _sections(summary)
-    nav, body = [], []
-    for i, (heading, intro, rows, columns, kind) in enumerate(sections):
-        cls = f' class="{kind}"' if kind else ""
-        nav.append(f'<a href="#s{i}"{cls}>{e(heading)}</a>')
-        # Numeric columns are right-aligned, header included.
-        num = [
-            ' class="num"' if any(isinstance(r.get(k), int | float) for r in rows) else "" for k, _ in columns
-        ]
-        table = (
-            '<p class="none">None</p>'
-            if not rows
-            else '<div class="scroll"><table><thead><tr>'
-            + "".join(f"<th{n}>{e(t)}</th>" for n, (_, t) in zip(num, columns, strict=True))
-            + "</tr></thead><tbody>"
-            + "".join(
-                "<tr>"
-                + "".join(f"<td{n}>{e(_fmt(r.get(k)))}</td>" for n, (k, _) in zip(num, columns, strict=True))
-                + "</tr>"
-                for r in rows
-            )
-            + "</tbody></table></div>"
+def _sections(summary: dict, charts: dict[str, str]) -> list[dict]:
+    """Notices (only when they have rows), then every section, with its cells already formatted."""
+    specs = [(t, i, k, c, kind) for t, i, k, c, kind in _NOTICES if summary[k]]
+    specs += [(t, i, k, c, "") for t, i, k, c in _SECTIONS]
+    out = []
+    for n, (title, intro, key, columns, kind) in enumerate(specs):
+        rows = summary[key]
+        out.append(
+            {
+                "id": f"s{n}",
+                "title": title,
+                "intro": intro,
+                "kind": kind,
+                # Numeric columns are right-aligned, header included.
+                "columns": [
+                    {"title": t, "num": any(isinstance(r.get(k), int | float) for r in rows)}
+                    for k, t in columns
+                ],
+                "rows": [[_fmt(r.get(k)) for k, _ in columns] for r in rows],
+                "chart": Markup(charts[title]) if charts.get(title) else None,
+            }
         )
-        intro_html = "<p>" + re.sub(r"`([^`]+)`", r"<code>\1</code>", e(intro)) + "</p>" if intro else ""
-        body.append(f'<section id="s{i}"{cls}><h2>{e(heading)}</h2>{intro_html}{table}</section>')
-    nav.append('<a href="#figures">Figures</a>')
-    metro = metro_svg(summary)
-    if metro:
-        nav.insert(0, '<a href="#overview">Overview</a>')
-        body.insert(0, f'<section id="overview"><h2>Overview</h2><div class="scroll">{metro}</div></section>')
-    figures = "".join(
-        f'<figure><img alt="{e(n)}" src="data:image/png;base64,'
-        f'{base64.b64encode((figures_dir / n).read_bytes()).decode()}"></figure>'
-        for n in summary["figures"]
-    )
+    return out
+
+
+def _stats(summary: dict) -> list[dict]:
     generated_failed = [f for f in summary["failed"] if f["analysis"].startswith("rep_")]
     counts = [
         (
@@ -330,106 +373,63 @@ def _html(title: str, summary: dict, figures_dir: Path) -> str:
         (len(summary["comparisons"]), "comparisons"),
         (len(summary["failed"]), "failed steps"),
     ]
-    stats = "".join(
-        f'<div class="stat{" bad" if label == "failed steps" and n else ""}"><b>{n}</b>{label}</div>'
-        for n, label in counts
-    )
-    logos = {n: base64.b64encode((_ASSETS / f"{n}.webp").read_bytes()).decode() for n in _LOGOS}
-    return _HTML.format(
-        **logos,
-        title=e(title),
-        nav="".join(nav),
-        stats=stats,
-        body="".join(body),
-        figures=figures or '<p class="none">None</p>',
-    )
+    return [{"n": n, "label": label, "bad": label == "failed steps" and n > 0} for n, label in counts]
+
+
+def _b64(path: Path) -> str:
+    return base64.b64encode(path.read_bytes()).decode()
 
 
 _ASSETS = Path(__file__).parent / "assets"
 _LOGOS = ["krenai", "krenai-dark", "peaccel"]
-_HTML = """<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{title}</title><style>
-:root {{ --bg: #fafaf9; --fg: #1c1917; --muted: #78716c; --line: #e7e5e4; --card: #fff; --accent: #4f46e5;
-  --warn-bg: #fffbeb; --warn-line: #f59e0b; --bad: #b91c1c; --bad-bg: #fef2f2; }}
-@media (prefers-color-scheme: dark) {{ :root:not([data-theme="light"]) {{ --bg: #1c1917; --fg: #f5f5f4; --muted: #a8a29e; --line: #44403c; --card: #292524; --accent: #a5b4fc;
-  --warn-bg: #3a2e12; --warn-line: #d97706; --bad: #f87171; --bad-bg: #3b1d1d; }}
-  :root:not([data-theme="light"]) .light {{ display: none; }} :root:not([data-theme="light"]) .dark {{ display: inline; }} }}
-:root[data-theme="dark"] {{ --bg: #1c1917; --fg: #f5f5f4; --muted: #a8a29e; --line: #44403c; --card: #292524; --accent: #a5b4fc;
-  --warn-bg: #3a2e12; --warn-line: #d97706; --bad: #f87171; --bad-bg: #3b1d1d; }}
-:root[data-theme="dark"] .light {{ display: none; }} :root[data-theme="dark"] .dark {{ display: inline; }}
-.dark {{ display: none; }}
-header {{ display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 16px; }}
-header h1 {{ margin: 0; }}
-.logos {{ display: flex; align-items: center; gap: 20px; }}
-.logos img {{ height: 40px; vertical-align: middle; }}
-nav button {{ margin-top: 16px; width: 100%; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px;
-  background: var(--card); color: var(--fg); font: inherit; cursor: pointer; }}
-* {{ box-sizing: border-box; }}
-body {{ margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.5 system-ui, sans-serif; }}
-nav {{ position: fixed; inset: 0 auto 0 0; width: 230px; padding: 24px 16px; border-right: 1px solid var(--line);
-  overflow-y: auto; }}
-nav strong {{ display: block; margin-bottom: 12px; }}
-nav a {{ display: block; padding: 4px 8px; border-radius: 6px; color: var(--fg); text-decoration: none; }}
-nav a:hover {{ background: var(--line); }}
-nav a.warn::before, nav a.error::before {{ content: "\\25B2  "; color: var(--warn-line); }}
-nav a.error::before {{ color: var(--bad); }}
-main {{ margin-left: 230px; padding: 32px 40px; max-width: 1200px; }}
-h1 {{ margin: 0 0 16px; font-size: 26px; }}
-h2 {{ font-size: 19px; margin: 0 0 12px; }}
-.stats {{ display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 28px; }}
-.stat {{ background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 10px 16px;
-  color: var(--muted); }}
-.stat b {{ display: block; font-size: 22px; color: var(--fg); }}
-.stat.bad b {{ color: var(--bad); }}
-section {{ background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 20px;
-  margin-bottom: 20px; }}
-section.warn {{ background: var(--warn-bg); border-left: 4px solid var(--warn-line); }}
-section.error {{ background: var(--bad-bg); border-left: 4px solid var(--bad); }}
-.scroll {{ overflow-x: auto; }}
-table {{ border-collapse: collapse; width: 100%; font-size: 14px; }}
-th, td {{ text-align: left; padding: 6px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }}
-th {{ color: var(--muted); font-weight: 600; white-space: nowrap; }}
-th.num, td.num {{ text-align: right; font-variant-numeric: tabular-nums; }}
-tbody tr:hover {{ background: color-mix(in srgb, var(--accent) 6%, transparent); }}
-code {{ font-size: 13px; }}
-.metro text {{ fill: var(--fg); font-size: 13px; }}
-.metro .head {{ fill: var(--muted); font-weight: 600; }}
-.metro .small {{ fill: var(--muted); font-size: 11px; }}
-.metro .name {{ font-weight: 600; }}
-.metro .halo {{ paint-order: stroke; stroke: var(--card); stroke-width: 4px; }}
-.none {{ color: var(--muted); font-style: italic; margin: 0; }}
-.figures {{ display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 16px; }}
-figure {{ margin: 0; background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 8px; }}
-figure img {{ width: 100%; display: block; }}
-@media (max-width: 800px) {{ nav {{ display: none; }} main {{ margin: 0; padding: 16px; }}
-  .figures {{ grid-template-columns: 1fr; }} }}
-</style></head><body>
-<nav><strong>{title}</strong>{nav}<button id="theme" type="button">Toggle theme</button></nav>
-<main><header><h1>{title}</h1><div class="logos">
-<a href="https://krenai.cl"><img class="light" alt="Kren-AI Lab" src="data:image/webp;base64,{krenai}"><img class="dark" alt="Kren-AI Lab" src="data:image/webp;base64,{krenai-dark}"></a>
-<a href="https://www.peaccel.com"><img alt="PEACCEL" src="data:image/webp;base64,{peaccel}"></a></div></header><div class="stats">{stats}</div>{body}
-<section id="figures"><h2>Figures</h2><div class="figures">{figures}</div></section></main>
-<script>
-// Light/dark selector; follows the system until the reader picks one, remembered per browser when storage works.
-const root = document.documentElement;
-try {{ const t = localStorage.getItem("kpnf-theme"); if (t) root.dataset.theme = t; }} catch (e) {{}}
-document.getElementById("theme").addEventListener("click", () => {{
-  const dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
-  root.dataset.theme = dark ? "light" : "dark";
-  try {{ localStorage.setItem("kpnf-theme", root.dataset.theme); }} catch (e) {{}}
-}});
-</script>
-</body></html>
-"""
+_ENV = jinja2.Environment(
+    loader=jinja2.FileSystemLoader(_ASSETS),
+    autoescape=jinja2.select_autoescape(["html.j2"], default_for_string=False),
+    trim_blocks=True,
+    lstrip_blocks=True,
+    keep_trailing_newline=True,
+)
+# `code` spans in section intros; pipes escaped in markdown table cells.
+_ENV.filters["code"] = lambda text: Markup(re.sub(r"`([^`]+)`", r"<code>\1</code>", str(escape(text))))
+_ENV.filters["md_cell"] = lambda cell: cell.replace("|", "\\|")
+
+
+def _render(
+    title: str, summary: dict, figures_dir: Path, charts: dict[str, str], scatters: dict[str, str]
+) -> tuple[str, str]:
+    """report.md and report.html."""
+    sections = _sections(summary, charts)
+    figures = [
+        {"name": n, "svg": Markup(scatters[n])}
+        if n in scatters
+        else {"name": n, "svg": None, "png": _b64(figures_dir / n)}
+        for n in summary["figures"]
+    ]
+    md = _ENV.get_template("report.md.j2").render(title=title, sections=sections, figures=figures)
+    page = _ENV.get_template("report.html.j2").render(
+        title=title,
+        sections=sections,
+        figures=figures,
+        overview=Markup(metro_svg(summary)),
+        stats=_stats(summary),
+        logos={n: _b64(_ASSETS / f"{n}.webp") for n in _LOGOS},
+        css=Markup((_ASSETS / "report.css").read_text(encoding="utf-8")),
+        js=Markup((_ASSETS / "report.js").read_text(encoding="utf-8")),
+    )
+    return md, page
 
 
 def build_report(
-    results_dir: str | Path, out_dir: str | Path, *, title: str = "kaleidoprot-nf report"
+    results_dir: str | Path,
+    out_dir: str | Path,
+    *,
+    title: str = "kaleidoprot-nf report",
+    labels: str | Path | None = None,
+    label_column: str | None = None,
 ) -> dict:
     root, out_dir = Path(results_dir), Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
-    recorder = Recorder("report", {"title": title})
+    recorder = Recorder("report", {"title": title, "label_column": label_column})
     summary = {
         "representations": _representations(root),
         "projections": _projections(root),
@@ -440,19 +440,38 @@ def build_report(
         "failed": _failed(root),
         "no_table": _no_table(root),
     }
+    threshold, method = _selection_settings(root)
+    profiles, too_wide = _redundancy(root, method)
+    summary["redundancy"] = [
+        {
+            "name": n,
+            "n_features": int(v.size),
+            "median": float(np.median(v)),
+            "above_threshold": None if threshold is None else float((v > threshold).mean()),
+        }
+        for n, v in profiles.items()
+    ]
+    charts = {
+        "Representations": redundancy_violins(profiles, threshold, too_wide),
+        "Feature selection": selection_bars(summary["selection"]),
+        "Compositions": composition_bars(summary["compositions"], block_origins(summary)),
+        "Representation comparisons": similarity_heatmap(summary["comparisons"]),
+    }
     # Copy the figures next to the report so the directory is self-contained.
     (out_dir / "figures").mkdir(exist_ok=True)
     for name in summary["figures"]:
         shutil.copyfile(root / "figures" / name, out_dir / "figures" / name)
+    scatters = _scatters(root, summary, Path(labels) if labels else None, label_column)
+    md, page = _render(title, summary, root / "figures", charts, scatters)
     report_md = out_dir / "report.md"
-    report_md.write_text(_markdown(title, summary), encoding="utf-8")
+    report_md.write_text(md, encoding="utf-8")
     report_html = out_dir / "report.html"
-    report_html.write_text(_html(title, summary, root / "figures"), encoding="utf-8")
+    report_html.write_text(page, encoding="utf-8")
     summary_json = out_dir / "summary.json"
     summary_json.write_text(json.dumps(summary, indent=2, default=str) + "\n", encoding="utf-8")
     recorder.write(
         report_md,
-        inputs=sorted(p for p in root.rglob("*") if p.is_file()),
+        inputs=sorted(p for p in root.rglob("*") if p.is_file()) + ([Path(labels)] if labels else []),
         outputs=[(report_md, {}), (report_html, {}), (summary_json, {})],
         extensions={k: len(v) for k, v in summary.items()},
     )

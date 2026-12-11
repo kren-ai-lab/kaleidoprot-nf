@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ title }}</title>
+<style>
+{{ css }}
+</style>
+</head>
+<body>
+<nav>
+  <strong>{{ title }}</strong>
+  {% if overview %}<a href="#overview">Overview</a>{% endif %}
+  {% for s in sections %}
+  <a href="#{{ s.id }}"{% if s.kind %} class="{{ s.kind }}"{% endif %}>{{ s.title }}</a>
+  {% endfor %}
+  <a href="#figures">Figures</a>
+  <button id="theme" type="button">Toggle theme</button>
+</nav>
+<main>
+<header>
+  <h1>{{ title }}</h1>
+  <div class="logos">
+    <a href="https://krenai.cl"><img class="light" alt="Kren-AI Lab" src="data:image/webp;base64,{{ logos.krenai }}"><img class="dark" alt="Kren-AI Lab" src="data:image/webp;base64,{{ logos['krenai-dark'] }}"></a>
+    <a href="https://www.peaccel.com"><img alt="PEACCEL" src="data:image/webp;base64,{{ logos.peaccel }}"></a>
+  </div>
+</header>
+<div class="stats">
+  {% for st in stats %}
+  <div class="stat{% if st.bad %} bad{% endif %}"><b>{{ st.n }}</b>{{ st.label }}</div>
+  {% endfor %}
+</div>
+{% if overview %}
+<section id="overview"><h2>Overview</h2><div class="scroll">{{ overview }}</div></section>
+{% endif %}
+{% for s in sections %}
+<section id="{{ s.id }}"{% if s.kind %} class="{{ s.kind }}"{% endif %}>
+  <h2>{{ s.title }}</h2>
+  {% if s.intro %}<p>{{ s.intro | code }}</p>{% endif %}
+  {% if s.chart %}<div class="scroll">{{ s.chart }}</div>{% endif %}
+  {% if s.rows %}
+  <div class="scroll"><table>
+    <thead><tr>{% for c in s.columns %}<th{% if c.num %} class="num"{% endif %}>{{ c.title }}</th>{% endfor %}</tr></thead>
+    <tbody>
+    {% for row in s.rows %}
+      <tr>{% for cell in row %}<td{% if s.columns[loop.index0].num %} class="num"{% endif %}>{{ cell }}</td>{% endfor %}</tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% else %}
+  <p class="none">None</p>
+  {% endif %}
+</section>
+{% endfor %}
+<section id="figures">
+  <h2>Figures</h2>
+  <div class="figures">
+  {% for f in figures %}
+    {% if f.svg %}<figure class="svg">{{ f.svg }}</figure>
+    {% else %}<figure><img alt="{{ f.name }}" src="data:image/png;base64,{{ f.png }}"></figure>{% endif %}
+  {% else %}
+    <p class="none">None</p>
+  {% endfor %}
+  </div>
+</section>
+</main>
+<script>
+{{ js }}
+</script>
+</body>
+</html>

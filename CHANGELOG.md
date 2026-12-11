@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The HTML report draws the projection figures as SVG from the scores, coloured by `label_column` with the id and label of each point on hover. The PNGs are still published in `figures/` and stand in for figures above 5000 points.
+- The HTML report adds four charts, each in its section: the feature redundancy of each representation (largest |rho| of each feature, against the selection's `abs_rho`), the features kept and dropped by reason in each selected block, the features each block brings to its composition, and a heatmap of linear CKA between representations.
 - `tool: external` brings in a representation computed elsewhere: a CSV, TSV or Parquet table (`path`) with an id column (`id_column`, default `id`) and numeric features, checked and written with provenance by `kpnf import`, then analysed, composed and reported like the others.
 - `projection: pca | tsne | umap` chooses the method of the 2D figures (PCA by default), globally or per representation or composition: t-SNE and UMAP run with Ruddy's `-full` image and are published under `projections/`; comparisons and `reduce: N` blocks stay on PCA.
 
@@ -15,6 +17,7 @@
 - The HTML report opens with an overview of the run: a metro-style diagram with a line per representation through its steps (failed steps and representations without a feature table marked) and the blocks of each composition.
 - `report/report.html`: a self-contained HTML report (figures embedded) with a section index, totals, failed steps and representations without a feature table highlighted, and a light/dark selector. `report.md` and `summary.json` are still written.
 - Eris 0.3.2: `atom_point_cloud` is listed under "Representations without a feature table" instead of "Failed steps", and the message no longer names a structure.
+
 ## 0.1.0
 
 - A representation that Eris cannot tabulate is a warning, not a failed step: the report lists it under "Representations without a feature table", Nextflow logs a warning, and a run with only such representations still succeeds.
