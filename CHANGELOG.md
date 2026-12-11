@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.0
 
 - The HTML report draws the projection figures as SVG from the scores, coloured by `label_column` with the id and label of each point on hover. The PNGs are still published in `figures/` and stand in for figures above 5000 points.
 - The HTML report adds four charts, each in its section: the feature redundancy of each representation (largest |rho| of each feature, against the selection's `abs_rho`), the features kept and dropped by reason in each selected block, the features each block brings to its composition, and a heatmap of linear CKA between representations.
