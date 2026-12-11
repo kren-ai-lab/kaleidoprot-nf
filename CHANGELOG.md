@@ -1,5 +1,7 @@
 # Changelog
 
+## Unreleased
+
 ## 0.3.0
 
 - `label_type: auto | categorical | continuous` colours the figures by a numeric `label_column` with a colour scale (viridis, colour bar in the PNG and the report). `auto`, the default, treats decimal columns as continuous; integer codes stay categorical.
