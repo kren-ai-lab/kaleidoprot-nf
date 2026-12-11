@@ -23,11 +23,13 @@ workflow VALIDATE {
     reps: Channel<Spec> = validated
 }
 
-// One entry of params.representations, with its config as a file.
+// One entry of params.representations, with its config as a file (external tables have a path instead).
 record Spec {
     name: String
     tool: String
-    config: Path
+    config: Path?
+    path: Path?
+    id_column: String?
     features_source: String?
     pool: String?
 }

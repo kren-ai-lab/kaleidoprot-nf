@@ -25,6 +25,16 @@ def _parser() -> argparse.ArgumentParser:
     s.add_argument("--prefix", default="", help="Prepended to every basename (e.g. the staging directory).")
     s.add_argument("--input", help="Table whose ids the manifest must match exactly (strict alignment).")
 
+    s = sub.add_parser(
+        "import", help="Check a representation computed elsewhere and write it with provenance."
+    )
+    s.add_argument("table", help="CSV, TSV or Parquet with an id column and numeric feature columns.")
+    s.add_argument("--out", required=True)
+    s.add_argument("--id-column", default="id")
+    s.add_argument(
+        "--input", help="Table whose ids the representation must match exactly (strict alignment)."
+    )
+
     s = sub.add_parser("select", help="Unsupervised feature filtering of one block from its Ruddy EDA.")
     s.add_argument("matrix")
     s.add_argument("--eda-dir", required=True, help="Output directory of `ruddy inspect univariate`.")
@@ -80,6 +90,10 @@ def _run(args: argparse.Namespace) -> dict | int:
                 input_table=args.input,
             )
         }
+    if args.command == "import":
+        from kpnf.external import import_table
+
+        return import_table(args.table, args.out, id_column=args.id_column, input_table=args.input)
     if args.command == "select":
         from kpnf.select import SelectionSettings, select_block
 

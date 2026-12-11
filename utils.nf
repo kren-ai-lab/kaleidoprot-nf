@@ -25,6 +25,14 @@ def checkParams(p) {
     names.findAll { n -> names.count(n) > 1 }.unique().each { n ->
         errors << "representations: duplicated name '${n}'"
     }
+    p.representations.each { r ->
+        if (r.tool == 'external' && (r.config || r.features_source || r.pool)) {
+            errors << "representations: '${r.name}' is external; it takes path and id_column, not config, features_source or pool"
+        }
+        if (r.tool != 'external' && (r.path || r.id_column)) {
+            errors << "representations: '${r.name}': path and id_column are only for tool: external"
+        }
+    }
     if (!p.structures && p.representations.any { r -> r.tool == 'eris' }) {
         errors << 'Eris representations need --structures (manifest with id,path[,chain,model])'
     }

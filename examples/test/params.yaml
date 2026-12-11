@@ -2,10 +2,13 @@
 #   nextflow run . -profile local,test -params-file examples/test/params.yaml
 #
 # representations: one entry per generated representation (fan-out).
-#   tool: sylphy-encode | sylphy-embed | roxy | eris
+#   tool: sylphy-encode | sylphy-embed | roxy | eris | external
 #   config: the tool's options inline (what its --config file would hold), or the path to that file;
 #           checked with `<tool> validate-config` before anything runs
 #   features_source (eris only): graph_attr | pooled_attr | global_embedding | auto
+#   path, id_column (external only): a representation computed elsewhere, as a CSV, TSV or Parquet table with an
+#           id column (default id) and numeric features, e.g.
+#           - {name: my_embedding, tool: external, path: data/my_embedding.parquet, id_column: seq_id}
 #   projection: pca | tsne | umap, the 2D figure of this representation (default: the projection param)
 representations:
   - name: esm2_t6

@@ -34,6 +34,42 @@ process KPNF_STAGE_MANIFEST {
     """
 }
 
+// A representation computed outside the pipeline: checked (ids, numeric features) and written with provenance.
+process KPNF_IMPORT {
+    tag name
+    label 'process_single'
+    container "ghcr.io/kren-ai-lab/kpnf:${kpnfTag()}"
+
+    input:
+    record(name: String, tool: String, table: Path, id_column: String)
+    input: Path
+    strict: Boolean
+
+    stage:
+    stageAs table, 'source/*' // the table may already be called <name>.parquet
+
+    output:
+    record(
+        name: name,
+        tool: tool,
+        matrix: file("${name}.parquet", optional: true),
+        provenance: file("${name}.parquet.provenance.json", optional: true),
+        failed: file("rep_${name}.failed", optional: true)
+    )
+
+    script:
+    def check = strict ? "--input ${input}" : ''
+    """
+    soft-fail rep_${name} kpnf import ${table} --out ${name}.parquet --id-column '${id_column}' ${check} > /dev/null
+    """
+
+    stub:
+    """
+    touch ${name}.parquet
+    touch ${name}.parquet.provenance.json
+    """
+}
+
 process KPNF_SELECT {
     tag "${comp}:${rep}"
     label 'process_single'

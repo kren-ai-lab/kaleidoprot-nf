@@ -58,7 +58,10 @@ def _representations(root: Path) -> list[dict]:
         rows.append(
             {
                 "name": name,
-                "tool": f"{doc['tool']['name']} {doc['tool'].get('version') or ''}".strip(),
+                # kpnf import records a table brought from outside; its source file is in the command.
+                "tool": "external"
+                if str(doc.get("command") or "").startswith("import ")
+                else f"{doc['tool']['name']} {doc['tool'].get('version') or ''}".strip(),
                 "command": doc.get("command"),
                 "n_rows": out.get("n_rows"),
                 "n_cols": out.get("n_cols"),

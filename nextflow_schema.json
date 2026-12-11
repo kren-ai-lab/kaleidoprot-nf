@@ -65,16 +65,27 @@
                     "description": "Representations to generate.",
                     "items": {
                         "type": "object",
-                        "required": ["name", "tool", "config"],
+                        "required": ["name", "tool"],
                         "additionalProperties": false,
+                        "if": { "properties": { "tool": { "const": "external" } } },
+                        "then": { "required": ["path"] },
+                        "else": { "required": ["config"] },
                         "properties": {
                             "name": { "type": "string", "pattern": "^(?!.*__)[A-Za-z0-9][A-Za-z0-9_-]*$", "errorMessage": "use letters, digits, _ and -, without __" },
-                            "tool": { "type": "string", "enum": ["sylphy-encode", "sylphy-embed", "roxy", "eris"] },
+                            "tool": { "type": "string", "enum": ["sylphy-encode", "sylphy-embed", "roxy", "eris", "external"] },
                             "config": {
                                 "type": ["object", "string"],
                                 "minLength": 1,
                                 "description": "The tool's options inline, or the path to its --config file."
                             },
+                            "path": {
+                                "type": "string",
+                                "format": "file-path",
+                                "exists": true,
+                                "pattern": "\\.(csv|tsv|parquet)$",
+                                "description": "tool: external only; CSV, TSV or Parquet with an id column and numeric features."
+                            },
+                            "id_column": { "type": "string", "minLength": 1, "description": "tool: external only; default id." },
                             "features_source": { "type": "string", "enum": ["auto", "global_embedding", "pooled_attr", "graph_attr"] },
                             "pool": { "type": "string", "enum": ["mean", "mean_std", "sum", "max"] },
                             "projection": { "type": "string", "enum": ["pca", "tsne", "umap"] }

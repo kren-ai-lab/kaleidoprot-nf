@@ -9,6 +9,7 @@ import pytest
 
 from kpnf.cli import EXIT_DATA, EXIT_OK, main
 from kpnf.concat import concat_blocks
+from kpnf.external import import_table
 from kpnf.io import KpnfError
 from kpnf.metro import metro_svg
 from kpnf.plot import plot_projection
@@ -219,3 +220,28 @@ def test_plot_reads_umap_coordinates(tmp_path):
     ).write_csv(d / "projection_coordinates.csv")
     assert plot_projection(d, tmp_path / "a.png", title="a")["n_points"] == 2
     assert (tmp_path / "a.png").is_file()
+
+
+def test_import_external_table(tmp_path):
+    (tmp_path / "input.csv").write_text("id,sequence\ns1,MK\ns2,MA\n")
+    src = tmp_path / "mine.tsv"
+    src.write_text("seq_id\tf1\tf2\ns1\t0.1\t2\ns2\t0.3\t4\n")
+    res = tmp_path / "res" / "representations"
+    res.mkdir(parents=True)
+    out = res / "mine.parquet"
+    assert import_table(src, out, id_column="seq_id", input_table=tmp_path / "input.csv") == {
+        "n_rows": 2,
+        "n_cols": 2,
+    }
+    assert pl.read_parquet(out).columns == ["id", "f1", "f2"]
+    summary = build_report(tmp_path / "res", tmp_path / "out")
+    assert summary["representations"][0]["tool"] == "external"
+
+    for text, msg in [
+        ("seq_id\tf1\tname\ns1\t1\ta\ns2\t2\tb\n", "non-numeric"),
+        ("seq_id\tf1\ns1\t1\ns1\t2\n", "duplicated ids"),
+        ("seq_id\tf1\ns1\t1\ns3\t2\n", "alignment: partial"),
+    ]:
+        src.write_text(text)
+        with pytest.raises(KpnfError, match=msg):
+            import_table(src, tmp_path / "x.parquet", id_column="seq_id", input_table=tmp_path / "input.csv")

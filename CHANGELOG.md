@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `tool: external` brings in a representation computed elsewhere: a CSV, TSV or Parquet table (`path`) with an id column (`id_column`, default `id`) and numeric features, checked and written with provenance by `kpnf import`, then analysed, composed and reported like the others.
 - `projection: pca | tsne | umap` chooses the method of the 2D figures (PCA by default), globally or per representation or composition: t-SNE and UMAP run with Ruddy's `-full` image and are published under `projections/`; comparisons and `reduce: N` blocks stay on PCA.
 
 ## 0.1.2

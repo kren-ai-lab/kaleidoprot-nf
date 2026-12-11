@@ -9,7 +9,7 @@ from __future__ import annotations
 from html import escape
 
 _STEPS = ["generate", "EDA", "PCA", "figure"]
-_TOOL_COLOURS = {"sylphy": "#2563eb", "roxy": "#16a34a", "eris": "#9333ea"}
+_TOOL_COLOURS = {"sylphy": "#2563eb", "roxy": "#16a34a", "eris": "#9333ea", "external": "#0891b2"}
 _OTHER = "#a8a29e"
 _FAIL = "#dc2626"
 _WARN = "#d97706"

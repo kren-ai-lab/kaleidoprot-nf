@@ -75,7 +75,9 @@ workflow {
             record(
                 name: r.name as String,
                 tool: r.tool as String,
-                config: r.config instanceof Map ? inlineConfig(r.name, r.config) : file(r.config as String, checkIfExists: true),
+                config: r.tool == 'external' ? null : r.config instanceof Map ? inlineConfig(r.name, r.config) : file(r.config as String, checkIfExists: true),
+                path: r.path ? file(r.path as String, checkIfExists: true) : null,
+                id_column: r.id_column as String,
                 features_source: r.features_source as String,
                 pool: r.pool as String,
             )
