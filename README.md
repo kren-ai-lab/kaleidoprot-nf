@@ -1,9 +1,13 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/logo-dark.svg">
-  <img alt="KaleidoProt" src="docs/logo-light.svg" width="400">
+  <img alt="kaleidoprot-nf" src="docs/logo-light.svg" width="400">
 </picture>
 
-# kaleidoprot-nf
+[![Release](https://img.shields.io/github/v/release/kren-ai-lab/kaleidoprot-nf?style=flat-square)](https://github.com/kren-ai-lab/kaleidoprot-nf/releases)
+[![Nextflow](https://img.shields.io/badge/nextflow-%E2%89%A526.10.0-23aa62?style=flat-square)](https://www.nextflow.io/)
+[![Pipeline](https://img.shields.io/github/actions/workflow/status/kren-ai-lab/kaleidoprot-nf/pipeline.yml?label=pipeline&style=flat-square)](https://github.com/kren-ai-lab/kaleidoprot-nf/actions/workflows/pipeline.yml)
+[![kpnf tests](https://img.shields.io/github/actions/workflow/status/kren-ai-lab/kaleidoprot-nf/kpnf-tests.yml?label=kpnf%20tests&style=flat-square)](https://github.com/kren-ai-lab/kaleidoprot-nf/actions/workflows/kpnf-tests.yml)
+![License](https://img.shields.io/github/license/kren-ai-lab/kaleidoprot-nf?style=flat-square)
 
 Nextflow pipeline to generate, characterize, compare and combine protein representations using [Sylphy](https://github.com/kren-ai-lab/sylphy), [Roxy](https://github.com/kren-ai-lab/roxy), [Eris](https://github.com/kren-ai-lab/eris) and [Ruddy](https://github.com/kren-ai-lab/ruddy).
 
