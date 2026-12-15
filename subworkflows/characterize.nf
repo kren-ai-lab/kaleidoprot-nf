@@ -50,8 +50,7 @@ workflow CHARACTERIZE {
         .mix(projected.filter { p -> p.projection != null })
     figures = KPNF_PLOT(shown, opts.labels, opts.label_column, opts.label_type)
 
-    // Raw matrices make CCA degenerate (features >= samples), let large-magnitude columns dominate CKA and
-    // Mantel, and rule out Procrustes (different widths); standardized PCA scores of equal width avoid all three.
+    // Compared on standardized PCA scores of equal width: raw matrices break CCA (features >= samples) and Procrustes.
     scores = done.map { p -> record(name: p.id, scores: p.pca.resolve('pca_scores.csv')) }
     compared = RUDDY_COMPARE(
         channel.fromList(pairs)

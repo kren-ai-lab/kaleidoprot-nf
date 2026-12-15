@@ -1,20 +1,22 @@
 # kaleidoprot-nf
 
-Nextflow pipeline that connects [Sylphy](https://github.com/kren-ai-lab/sylphy), [Roxy](https://github.com/kren-ai-lab/roxy), [Eris](https://github.com/kren-ai-lab/eris) and [Ruddy](https://github.com/kren-ai-lab/ruddy): it generates protein representations, characterizes them, compares representation spaces and composes them into joint feature matrices.
+Nextflow pipeline to generate, characterize, compare and combine protein representations using [Sylphy](https://github.com/kren-ai-lab/sylphy), [Roxy](https://github.com/kren-ai-lab/roxy), [Eris](https://github.com/kren-ai-lab/eris) and [Ruddy](https://github.com/kren-ai-lab/ruddy).
 
 ## How it works
 
 ![kaleidoprot-nf pipeline: params.yaml, VALIDATE, REPRESENT, CHARACTERIZE, COMPOSE, report](docs/pipeline.svg)
 
-- **VALIDATE** checks every representation's `--config` with `<tool> validate-config`. No representation starts until every config passed, so a typo fails in seconds instead of after the embeddings.
-- **REPRESENT** fans out over `representations`. Each entry names a tool and its config: the tool's options inline, or the path to its `--config` file. A representation computed elsewhere comes in with `tool: external` and the `path` to a CSV, TSV or Parquet table with an id column and numeric features; `kpnf import` checks it and writes it with provenance.
-- **CHARACTERIZE** runs `ruddy inspect univariate` (EDA) and `ruddy project pca` (standardized, `comparison_components` components) on every representation, plots PC1 and PC2 (or a 2D t-SNE or UMAP with `projection`) coloured by `label_column`, and runs `ruddy analyze representation` (CCA, CKA, Procrustes, Mantel, distance similarity) on the PCA scores of the requested pairs, so both spaces are scaled alike and have the same width.
-- **COMPOSE** builds each composition from blocks that are used raw, reduced with a Ruddy PCA (`reduce: N`) or filtered from their Ruddy EDA (`select: true`).  `kpnf concat` aligns blocks by id, prefixes columns with the block name and scales them; the result goes through a final Ruddy PCA and a figure (on `projection`).
-- **Report**: `report/report.html` (self-contained, open it in a browser), `report/report.md` and `report/summary.json` summarize everything above. The HTML adds an overview of the run and four charts: each representation's feature redundancy (largest |rho| of each feature), the features kept and dropped by selection, the make-up of each composition and the similarity (linear CKA) between representations. Its projection figures are drawn from the scores (id and label on hover); the PNGs in `figures/` are for slides and papers.
+- **VALIDATE** checks all tool configs before generating representations.
+- **REPRESENT** generates features in parallel or imports existing feature tables.
+- **CHARACTERIZE** runs exploratory analysis, projections and pairwise comparisons (CCA, CKA, Procrustes, Mantel and distance similarity) with Ruddy.
+- **COMPOSE** combines raw, PCA-reduced or selected feature blocks, then projects the result.
+- **REPORT** summarizes redundancy, feature selection, compositions and similarity, with interactive projections.
 
-Across the pipeline, rows are aligned by `id`, never by position; nothing is zero-filled or imputed (a block with missing values stops the composition); column names carry the block prefix (`esm2_t6__p_0`); projections come only from Ruddy; every output has a `provenance/1` sidecar.
+Rows align by `id`; compositions reject missing values and prefix columns with the block name (e.g. `esm2_t6__p_0`). Outputs include `provenance/1` sidecars.
 
 ## Run
+
+Requires Nextflow ≥26.10.0 and Docker or Apptainer. Run from the repository root:
 
 ```bash
 # small public test set: 16 PDB entries, 4 families
@@ -26,60 +28,60 @@ nextflow run . -profile docker -params-file my_params.yaml \
     --input sequences.csv --structures manifest.csv --label_column family --outdir results
 ```
 
-Add `-profile gpu` (GPU tasks get `accelerator = 1`) or `slurm` as needed; set `device: cuda` in the Sylphy embed config.
+Use `-profile apptainer` for Apptainer, or combine profiles as needed (e.g. `-profile docker,gpu` or `-profile apptainer,slurm`). For GPU embeddings, also set `device: cuda` in the Sylphy config.
 
-### Containers (docker and apptainer profiles)
-
-With `-profile docker` or `-profile apptainer`, each process runs the released image of its tool from `ghcr.io/kren-ai-lab` (versions pinned in `modules/`), so only the engine is needed.
-`SYLPHY_EMBED` uses the `-full` Sylphy image (about 6 GB); the other images are 0.6 to 1 GB.
-kpnf runs the image of the pipeline release, or `kpnf:main` on a dev version.
-
-```bash
-nextflow run kren-ai-lab/kaleidoprot-nf -profile docker,test -params-file examples/test/params.yaml
-```
+Tool images come from `ghcr.io/kren-ai-lab`, with versions pinned in `modules/`; kpnf uses the pipeline release tag (`main` for development versions).
 
 ## Inputs
 
-| Parameter               | Description                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `input`                 | CSV/TSV/Parquet with an `id` column and a sequence column (`seq_column`, default `sequence`). Extra columns are allowed, e.g. labels.                                                                                                                                                                                                                                                                                       |
-| `structures`            | Eris manifest `id,path[,chain,model]`. Relative paths resolve against the manifest. Required only for `tool: eris`. Ids must match `input` (or use `alignment: partial`).                                                                                                                                                                                                                                                   |
-| `label_column`          | Column of `input` used to colour the figures.                                                                                                                                                                                                                                                                                                                                                                               |
-| `label_type`            | `categorical` (one colour per value), `continuous` (viridis scale) or `auto` (default: continuous when the column holds decimals; integer codes stay categorical).                                                                                                                                                                                                                                                          |
-| `projection`            | Default method of the 2D figures: `pca` (default), `tsne` or `umap`; a representation or composition can set its own `projection`. Comparisons and `reduce: N` blocks always use PCA.                                                                                                                                                                                                                                       |
-| `representations`       | List of `{name, tool, config[, features_source, projection]}`; `tool` is `sylphy-encode`, `sylphy-embed`, `roxy` or `eris`. With `tool: external`, `{name, tool, path[, id_column, projection]}` instead: a table with an id column (`id_column`, default `id`) and numeric features, whose ids must match `input` under `alignment: strict`. `config` holds the tool's options inline, or the path to its `--config` file. |
-| `comparisons`           | List of `[x, y]` pairs; unset compares every pair, `[]` none.                                                                                                                                                                                                                                                                                                                                                               |
-| `comparison_components` | PCA components per representation (default 5); pairs are compared on these scores. CCA needs many more samples than components to be informative.                                                                                                                                                                                                                                                                           |
-| `eda_max_columns`       | Maximum columns of a representation for the EDA's pairwise completeness (default 5000); a wider representation fails its EDA, so raise it.                                                                                                                                                                                                                                                                                  |
-| `compositions`          | List of `{name, blocks, scaling, n_components, projection}`; each block is `{representation, reduce: N}` or `{representation, select: true}` or just `{representation}`. `scaling`: `none`, `standard`, `block` (standardize, then equal total variance per block).                                                                                                                                                         |
-| `alignment`             | `strict` (default; same ids everywhere or fail) or `partial` (intersection, dropped ids are reported).                                                                                                                                                                                                                                                                                                                      |
-| `selection`             | `max_missing` (0), `near_constant` (0.99), `abs_rho` (0.90), `method` (spearman), `max_features` (none).                                                                                                                                                                                                                                                                                                                    |
+| Parameter | Description |
+| --- | --- |
+| `input` | CSV/TSV/Parquet with `id` and `sequence` columns; override the latter with `seq_column`. Extra columns may hold labels. |
+| `structures` | Required for Eris: CSV manifest `id,path[,chain,model]`. Relative paths resolve against the manifest. |
+| `label_column` | Input column used to colour figures. |
+| `label_type` | `categorical`, `continuous` or `auto` (default: decimals continuous, integer codes categorical). |
+| `alignment` | `strict` (default: matching ids) or `partial` (intersection; dropped ids reported). |
+| `projection` | `pca` (default), `tsne` or `umap`; overridable per representation/composition. Comparisons and reduced blocks always use PCA. |
+| `comparisons` | Pairs of representation names: `[[x, y]]`. Unset compares all pairs; `[]` disables comparisons. |
+| `comparison_components` | PCA components for comparisons (default 5, standardized by default). CCA needs many more samples than components. |
+| `eda_max_columns` | EDA column limit (default 5000); raise it for wider representations. |
+| `selection` | Filtering defaults: `max_missing: 0`, `near_constant: 0.99`, `abs_rho: 0.90`, `method: spearman`, `max_features: null`. |
 
-See [examples/test/params.yaml](examples/test/params.yaml) for a complete example.
+Define the workflow in your parameter YAML:
+
+- **`representations`**: entries with `name`, `tool` (`sylphy-encode`, `sylphy-embed`, `roxy` or `eris`) and `config` (inline options or a config file path). For precomputed features, use `tool: external` and `path`: a CSV/TSV/Parquet with numeric features and an id column (`id_column`, default `id`).
+- **`compositions`**: entries with `name` and `blocks`. Each block names a `representation`, optionally with `reduce: N` for PCA or `select: true` for feature filtering. Set `scaling` to `none`, `standard` or `block` (default: standardize, then equalize total variance per block), and `n_components` for the final PCA.
+
+See the [complete example](examples/test/params.yaml) and [parameter schema](nextflow_schema.json), or run `nextflow run . --help`.
 
 ## Outputs
 
-```
+Open `results/report/report.html` for the self-contained interactive report. Markdown and JSON summaries are also available; PNG figures can be used in slides and papers.
+
+```text
 results/
-  representations/   <rep>.parquet|csv + provenance (Eris artifacts in <rep>_artifacts/)
-  eda/               eda_<rep>/ (ruddy inspect univariate)
-  projections/       pca_<rep>/, pca_block__<comp>__<rep>/, pca_comp__<comp>/ (and <tsne|umap>_<rep>/, <tsne|umap>_comp__<comp>/)
-  comparisons/       cmp_<x>__<y>/ (ruddy analyze representation)
-  selection/         <comp>__<rep>.selection.csv (kept/dropped and reason per feature)
-  compositions/      <comp>.parquet + <comp>.blocks.json
-  figures/           <id>.png
-  report/            report.html, report.md, summary.json, figures/
-  pipeline_info/     Nextflow timeline, report and trace
+  representations/   Feature tables and Eris artifacts
+  eda/               Exploratory analysis per representation
+  projections/       PCA scores and optional t-SNE/UMAP projections
+  comparisons/       Pairwise similarity results
+  selection/         Features kept/dropped and reasons
+  compositions/      Combined matrices and block metadata
+  figures/           PNG projections
+  report/            report.html, report.md, summary.json
+  pipeline_info/     Nextflow execution report
 ```
+
+The test profile writes to `results_test/`; use `--outdir` to choose another directory.
 
 ## Layout
 
-```
-main.nf                    entry workflow
-utils.nf                   parameter checks and comparison pairs
-modules/<tool>.nf          one file per tool (sylphy, roxy, eris, ruddy, kpnf)
-subworkflows/              validate, represent, characterize, compose
-python/                    kpnf package (select, concat, plot, report, stage-manifest)
-conf/                      resources and test profile
-examples/test/             params (with inline tool configs), test data fetcher
+```text
+main.nf                   Parameters, checks and published outputs
+workflows/kaleidoprot.nf   Pipeline orchestration
+utils.nf                  Parameter and input helpers
+modules/                  Processes grouped by tool
+subworkflows/             Validate, represent, characterize, compose
+python/                   kpnf helper package
+conf/                     Resources and test profile
+examples/test/            Example parameters and test data fetcher
 ```

@@ -1,6 +1,6 @@
 nextflow.enable.types = true
 
-// Roxy: sequence-derived descriptors. Descriptor or family selection lives in the --config file.
+// Roxy: sequence-derived descriptors.
 
 process ROXY_VALIDATE {
     tag name
@@ -15,7 +15,7 @@ process ROXY_VALIDATE {
 
     script:
     """
-    roxy validate-config ${config} --json > validation.json || { cat validation.json >&2; exit 2; }
+    roxy validate-config ${config}
     """
 
     stub:

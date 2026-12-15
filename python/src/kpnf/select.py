@@ -181,7 +181,7 @@ def select_block(
     if not kept:
         raise KpnfError(f"{matrix_path}: no feature survived selection; relax the thresholds")
 
-    kept_names = [features[j] for j in sorted(kept)]  # keep the original column order in the output
+    kept_names = [features[j] for j in sorted(kept)]
     out_df = df.select(pl.col(id_column).cast(pl.String), *kept_names)
     write_table(out_df, out)
     report_df = pl.DataFrame(rows, infer_schema_length=None)

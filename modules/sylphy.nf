@@ -1,7 +1,6 @@
 nextflow.enable.types = true
 
 // Sylphy: sequence encodings and protein language model embeddings.
-// Paths go as flags; every other option comes from the representation's --config file.
 
 process SYLPHY_VALIDATE {
     tag name
@@ -17,7 +16,7 @@ process SYLPHY_VALIDATE {
     script:
     def target = tool == 'sylphy-embed' ? 'embed' : 'encode'
     """
-    sylphy validate-config ${target} ${config} --json > validation.json || { cat validation.json >&2; exit 2; }
+    sylphy validate-config ${target} ${config}
     """
 
     stub:

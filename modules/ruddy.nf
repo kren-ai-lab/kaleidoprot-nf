@@ -1,9 +1,6 @@
 nextflow.enable.types = true
 
 // Ruddy: EDA, projections and comparison of representation spaces.
-// Nothing is imputed. PCA excludes features with non-finite values (recorded in its provenance) rather than rows,
-// so every id stays; the other decisions taken from Ruddy's outputs live in kpnf.
-// An analysis the data does not allow (exit 3) is recorded as <name>.failed for the report instead of stopping the run.
 
 process RUDDY_EDA {
     tag name

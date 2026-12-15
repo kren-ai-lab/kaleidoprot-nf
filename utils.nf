@@ -1,4 +1,4 @@
-// Parameter helpers for main.nf: checks beyond the schema, comparison pairs, inline configs and structure files.
+// Parameter helpers for main.nf and workflows/kaleidoprot.nf: checks beyond the schema, comparison pairs, inline configs and structure files.
 
 // Pairs of representation names to compare: the given [x, y] pairs, or every pair when unset.
 def comparisonPairs(p) {
@@ -60,6 +60,22 @@ def checkParams(p) {
         }
     }
     return errors
+}
+
+// The --config file of a representation: none for external tables, a file written from an inline map, or the given path.
+def configOf(r) {
+    if (r.tool == 'external') {
+        return null
+    }
+    if (r.config instanceof Map) {
+        return inlineConfig(r.name, r.config)
+    }
+    return file(r.config as String, checkIfExists: true)
+}
+
+// The last line of a .failed file: the error message of the tool.
+def lastLine(f) {
+    return f.text.trim().readLines().last()
 }
 
 // An inline config (a map in params) as a file the tool reads with --config. JSON, which the tools read as YAML.

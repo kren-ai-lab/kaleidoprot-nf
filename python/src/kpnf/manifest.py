@@ -19,7 +19,6 @@ def stage_manifest(
 ) -> int:
     df = pl.read_csv(manifest, infer_schema_length=10000)
     if input_table is not None:
-        # Strict alignment: the manifest must cover exactly the ids of the input table.
         ids = set(df.get_column("id").cast(pl.String))
         wanted = set(read_table(input_table).get_column("id").cast(pl.String))
         for what, diff in (

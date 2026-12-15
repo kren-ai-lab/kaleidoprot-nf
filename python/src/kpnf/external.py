@@ -28,7 +28,6 @@ def import_table(
         )
     inputs = [table]
     if input_table is not None:
-        # Strict alignment: the table must cover exactly the ids of the input table.
         wanted = set(read_table(input_table).get_column("id").cast(pl.String))
         have = set(ids)
         for what, diff in (

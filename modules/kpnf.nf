@@ -1,7 +1,6 @@
 nextflow.enable.types = true
 
-// kpnf: glue that belongs to the pipeline rather than to any single library
-// (feature selection, block concatenation, scaling, plots, report).
+// kpnf: the pipeline's own helper steps.
 
 // Image tag: the pipeline version, or `main` (built from the main branch) on a dev version.
 def kpnfTag() {

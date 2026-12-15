@@ -1,0 +1,24 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it using the metadata from this file."
+type: software
+title: kaleidoprot-nf
+abstract: Nextflow pipeline integrating Sylphy, Roxy, Eris and Ruddy for protein representation workflows.
+authors:
+  - family-names: Álvarez Saravia
+    given-names: Diego
+    affiliation: "Universidad de Magallanes"
+    orcid: "https://orcid.org/0000-0003-0753-274X"
+  - family-names: García-Vinuesa
+    given-names: Julián
+    affiliation: "Universidad de Magallanes"
+    orcid: "https://orcid.org/0009-0009-1121-2993"
+  - family-names: Medina-Ortiz
+    given-names: David
+    affiliation: "Universidad de Magallanes"
+    orcid: "https://orcid.org/0000-0002-8369-5746"
+repository-code: https://github.com/kren-ai-lab/kaleidoprot-nf
+license: MIT
+keywords:
+  - nextflow
+  - bioinformatics
+  - protein representation

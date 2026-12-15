@@ -90,8 +90,7 @@ def metro_svg(summary: dict) -> str:
     failed = {f["analysis"] for f in summary["failed"]}
     y_of = {line["name"]: _TOP + i * _ROW for i, line in enumerate(lines)}
     colour_of = {line["name"]: _TOOL_COLOURS.get(line["tool"], _OTHER) for line in lines}
-    # Each composition gets a row below the representations and a column of its own: its blocks run
-    # right along their representation's row and drop, side by side, into it, so no line crosses a node.
+    # Each composition gets its own row below the representations and its own column of lanes.
     columns, x = [], _BRANCH_X + 30
     for j, (comp, parts) in enumerate(compositions.items()):
         # The lowest row takes the leftmost lane, so the blocks of a composition never cross each other.

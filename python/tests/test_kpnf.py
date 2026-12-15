@@ -181,7 +181,7 @@ def test_report_lists_failed_steps(tmp_path):
 
 def test_report_lists_representations_without_table(tmp_path):
     (tmp_path / "res" / "no_table").mkdir(parents=True)
-    (tmp_path / "res" / "no_table" / "rep_distogram.no_table").write_text("cannot be tabulated\n")
+    (tmp_path / "res" / "no_table" / "rep_distogram.failed").write_text("cannot be tabulated\n")
     summary = build_report(tmp_path / "res", tmp_path / "out")
     assert summary["no_table"] == [{"name": "distogram"}] and summary["failed"] == []
     assert "## Representations without a feature table" in (tmp_path / "out" / "report.md").read_text()

@@ -190,7 +190,7 @@ def _redundancy(root: Path, method: str) -> tuple[dict[str, np.ndarray], list[st
         try:
             _, _, x = split_matrix(read_table(path), "id", source=path.name)
         except KpnfError:
-            continue  # not a plain feature matrix; the profile is only an overview
+            continue  # not a plain feature matrix
         x = x[:, np.nanstd(x, axis=0) > 0]
         if x.shape[1] > _REDUNDANCY_MAX_FEATURES:
             skipped.append(name)
@@ -213,7 +213,7 @@ def _scatters(
     out = {}
     for name in summary["figures"]:
         fid = name.removesuffix(".png")
-        # The figure is drawn on the representation's own projection; PCA only when it has no other.
+        # The representation's own projection, or PCA.
         dirs = [root / "projections" / f"{m}_{fid}" for m in ("tsne", "umap", "pca")]
         source = next((d for d in dirs if d.is_dir()), None)
         if source is None:
@@ -243,7 +243,7 @@ def _failed(root: Path) -> list[dict]:
 
 
 def _no_table(root: Path) -> list[dict]:
-    return [{"name": f.stem.removeprefix("rep_")} for f in sorted((root / "no_table").glob("*.no_table"))]
+    return [{"name": f.stem.removeprefix("rep_")} for f in sorted((root / "no_table").glob("rep_*"))]
 
 
 # (title, intro, summary key, columns[, kind]); notices (error or warn) go first, and only when they have rows.
