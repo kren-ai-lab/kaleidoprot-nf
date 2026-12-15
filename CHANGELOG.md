@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.1
 
 - `CITATION.cff` with the citation metadata; releases are archived on Zenodo with a DOI.
 - Analyses that could not be run are listed in a warning at the end of the run, not only in the report.
