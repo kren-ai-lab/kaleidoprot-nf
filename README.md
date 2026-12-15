@@ -1,3 +1,8 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/logo-dark.svg">
+  <img alt="KaleidoProt" src="docs/logo-light.svg" width="400">
+</picture>
+
 # kaleidoprot-nf
 
 Nextflow pipeline to generate, characterize, compare and combine protein representations using [Sylphy](https://github.com/kren-ai-lab/sylphy), [Roxy](https://github.com/kren-ai-lab/roxy), [Eris](https://github.com/kren-ai-lab/eris) and [Ruddy](https://github.com/kren-ai-lab/ruddy).
