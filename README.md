@@ -11,6 +11,7 @@
   <a href="https://github.com/kren-ai-lab/kaleidoprot-nf/actions/workflows/pipeline.yml"><img alt="Pipeline" src="https://img.shields.io/github/actions/workflow/status/kren-ai-lab/kaleidoprot-nf/pipeline.yml?label=pipeline&style=flat-square"></a>
   <a href="https://github.com/kren-ai-lab/kaleidoprot-nf/actions/workflows/kpnf-tests.yml"><img alt="kpnf tests" src="https://img.shields.io/github/actions/workflow/status/kren-ai-lab/kaleidoprot-nf/kpnf-tests.yml?label=kpnf%20tests&style=flat-square"></a>
   <img alt="License" src="https://img.shields.io/github/license/kren-ai-lab/kaleidoprot-nf?style=flat-square">
+  <a href="https://doi.org/10.5281/zenodo.25248296"><img alt="DOI" src="https://img.shields.io/badge/DOI-10.5281%2Fzenodo.25248296-blue?style=flat-square"></a>
 </p>
 
 Nextflow pipeline to generate, characterize, compare and combine protein representations using [Sylphy](https://github.com/kren-ai-lab/sylphy), [Roxy](https://github.com/kren-ai-lab/roxy), [Eris](https://github.com/kren-ai-lab/eris) and [Ruddy](https://github.com/kren-ai-lab/ruddy).
@@ -98,3 +99,27 @@ python/                   kpnf helper package
 conf/                     Resources and test profile
 examples/test/            Example parameters and test data fetcher
 ```
+
+## Citation
+
+If you use kaleidoprot-nf in your research, please cite:
+
+> Álvarez Saravia, D.; García-Vinuesa, J.; Medina-Ortiz, D.
+> *KaleidoProt: A Modular Framework for Generating, Characterizing, Comparing, and Composing Numerical Protein Representations*.
+> Version 0.3.1, 2026. Zenodo.
+> https://doi.org/10.5281/zenodo.25248296
+
+```bibtex
+@software{kaleidoprot2026,
+  author    = {Álvarez Saravia, Diego and García-Vinuesa, Julián and Fernández Villegas and Medina-Ortiz, David},
+  title     = {{KaleidoProt}: A Modular Framework for Generating, Characterizing, Comparing, and Composing Numerical Protein Representations},
+  year      = {2026},
+  version   = {0.3.1},
+  publisher = {Zenodo},
+  doi       = {10.5281/zenodo.25248296},
+  url       = {https://doi.org/10.5281/zenodo.25248296}
+}
+```
+
+The DOI above always points to the latest version. To cite a specific release, use its version DOI from the [Zenodo record](https://doi.org/10.5281/zenodo.25248296).
+Machine-readable metadata lives in [CITATION.cff](https://github.com/kren-ai-lab/kaleidoprot-nf/blob/main/CITATION.cff).
