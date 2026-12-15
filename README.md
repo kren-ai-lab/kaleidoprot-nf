@@ -1,13 +1,17 @@
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/logo-dark.svg">
-  <img alt="kaleidoprot-nf" src="docs/logo-light.svg" width="400">
-</picture>
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/logo-dark.svg">
+    <img alt="kaleidoprot-nf" src="docs/logo-light.svg" width="400">
+  </picture>
+</p>
 
-[![Release](https://img.shields.io/github/v/release/kren-ai-lab/kaleidoprot-nf?style=flat-square)](https://github.com/kren-ai-lab/kaleidoprot-nf/releases)
-[![Nextflow](https://img.shields.io/badge/nextflow-%E2%89%A526.10.0-23aa62?style=flat-square)](https://www.nextflow.io/)
-[![Pipeline](https://img.shields.io/github/actions/workflow/status/kren-ai-lab/kaleidoprot-nf/pipeline.yml?label=pipeline&style=flat-square)](https://github.com/kren-ai-lab/kaleidoprot-nf/actions/workflows/pipeline.yml)
-[![kpnf tests](https://img.shields.io/github/actions/workflow/status/kren-ai-lab/kaleidoprot-nf/kpnf-tests.yml?label=kpnf%20tests&style=flat-square)](https://github.com/kren-ai-lab/kaleidoprot-nf/actions/workflows/kpnf-tests.yml)
-![License](https://img.shields.io/github/license/kren-ai-lab/kaleidoprot-nf?style=flat-square)
+<p align="center">
+  <a href="https://github.com/kren-ai-lab/kaleidoprot-nf/releases"><img alt="Release" src="https://img.shields.io/github/v/release/kren-ai-lab/kaleidoprot-nf?style=flat-square"></a>
+  <a href="https://www.nextflow.io/"><img alt="Nextflow" src="https://img.shields.io/badge/nextflow-%E2%89%A526.10.0-23aa62?style=flat-square"></a>
+  <a href="https://github.com/kren-ai-lab/kaleidoprot-nf/actions/workflows/pipeline.yml"><img alt="Pipeline" src="https://img.shields.io/github/actions/workflow/status/kren-ai-lab/kaleidoprot-nf/pipeline.yml?label=pipeline&style=flat-square"></a>
+  <a href="https://github.com/kren-ai-lab/kaleidoprot-nf/actions/workflows/kpnf-tests.yml"><img alt="kpnf tests" src="https://img.shields.io/github/actions/workflow/status/kren-ai-lab/kaleidoprot-nf/kpnf-tests.yml?label=kpnf%20tests&style=flat-square"></a>
+  <img alt="License" src="https://img.shields.io/github/license/kren-ai-lab/kaleidoprot-nf?style=flat-square">
+</p>
 
 Nextflow pipeline to generate, characterize, compare and combine protein representations using [Sylphy](https://github.com/kren-ai-lab/sylphy), [Roxy](https://github.com/kren-ai-lab/roxy), [Eris](https://github.com/kren-ai-lab/eris) and [Ruddy](https://github.com/kren-ai-lab/ruddy).
 
