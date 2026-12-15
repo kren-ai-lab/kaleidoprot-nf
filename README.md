@@ -29,7 +29,7 @@ Rows align by `id`; compositions reject missing values and prefix columns with t
 
 ## Run
 
-Requires Nextflow ≥26.10.0 and Docker or Apptainer. Run from the repository root:
+Requires Nextflow ≥26.10.0 and Docker or Apptainer. The test set runs from the repository root; for your own data, Nextflow can fetch the pipeline from GitHub without cloning it (add `-r <tag>` to pin a release):
 
 ```bash
 # small public test set: 16 PDB entries, 4 families
@@ -37,7 +37,7 @@ python examples/test/fetch_test_data.py examples/test/data
 nextflow run . -profile docker,test -params-file examples/test/params.yaml
 
 # own data
-nextflow run . -profile docker -params-file my_params.yaml \
+nextflow run kren-ai-lab/kaleidoprot-nf -profile docker -params-file my_params.yaml \
     --input sequences.csv --structures manifest.csv --label_column family --outdir results
 ```
 
