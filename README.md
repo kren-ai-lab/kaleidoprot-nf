@@ -18,7 +18,7 @@ Nextflow pipeline to generate, characterize, compare and combine protein represe
 
 ## How it works
 
-![kaleidoprot-nf pipeline: params.yaml, VALIDATE, REPRESENT, CHARACTERIZE, COMPOSE, report](docs/pipeline.svg)
+![kaleidoprot-nf data flow: inputs are validated, each representation is generated in parallel, then characterized, composed and summarized in the report](docs/pipeline.svg)
 
 - **VALIDATE** checks all tool configs before generating representations.
 - **REPRESENT** generates features in parallel or imports existing feature tables.

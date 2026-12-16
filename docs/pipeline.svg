@@ -1,94 +1,97 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 232" width="1000" height="232" role="img" aria-labelledby="t">
-<title id="t">kaleidoprot-nf: params.yaml, VALIDATE, REPRESENT, CHARACTERIZE, COMPOSE, report</title>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1184 400" width="1184" height="400" role="img" aria-labelledby="t">
+<title id="t">kaleidoprot-nf data flow: inputs are validated, each representation (Sylphy encodings, Roxy descriptors, Eris structure features, your own tables) is generated in parallel, then characterized, composed and summarized in the report</title>
 <style>
-  text { fill: #1f2328; }
-  .card { fill: #f6f8fa; stroke: #d1d9e0; }
-  .sub { fill: #59636e; }
-  .arrow { stroke: #818b98; }
-  .head { fill: #818b98; }
-  .sylphy { fill: #0e7490; }
-  .roxy { fill: #be185d; }
-  .eris { fill: #b45309; }
-  .ruddy { fill: #b91c1c; }
-  .kpnf { fill: #475569; }
+  text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif; font-size: 14px; fill: #1D2A3D; }
+  .b { font-weight: 600; }
+  .s { font-size: 12px; }
+  .sub { fill: #4F5B6B; }
+  .card { fill: #FFFFFF; stroke: #D3DAE3; }
+  .input { fill: #F6F8FA; }
+  .report { fill: #1D2A3D; stroke: #1D2A3D; }
+  .rt { fill: #FFFFFF; }
+  .rsub { fill: #C9D3DF; }
+  .arrow { fill: none; stroke: #8A96A6; stroke-width: 2; stroke-linecap: round; }
+  .head { fill: #8A96A6; }
+  .sylphy { fill: #2F7FC1; } .roxy { fill: #8A5FB8; } .eris { fill: #0E988E; } .ruddy { fill: #D9603B; } .kpnf { fill: #5B6573; }
+  .ruddyt { fill: #A9432A; }
   @media (prefers-color-scheme: dark) {
-    text { fill: #f0f6fc; }
-    .card { fill: #151b23; stroke: #3d444d; }
-    .sub { fill: #9198a1; }
-    .arrow { stroke: #656c76; }
-    .head { fill: #656c76; }
-    .sylphy { fill: #22d3ee; }
-    .roxy { fill: #f472b6; }
-    .eris { fill: #fbbf24; }
-    .ruddy { fill: #f87171; }
-    .kpnf { fill: #94a3b8; }
+    text { fill: #E6EDF3; }
+    .sub { fill: #9FB0C3; }
+    .card { fill: #151B23; stroke: #3D444D; }
+    .input { fill: #0D1117; }
+    .report { fill: #E6EDF3; stroke: #E6EDF3; }
+    .rt { fill: #0D1117; }
+    .rsub { fill: #3D4A5C; }
+    .arrow { stroke: #6E7A8A; }
+    .head { fill: #6E7A8A; }
+    .sylphy { fill: #6CB4EE; } .roxy { fill: #B89BE0; } .eris { fill: #3CC9BA; } .ruddy { fill: #F08A68; } .kpnf { fill: #A9B4C2; }
+    .ruddyt { fill: #F08A68; }
   }
-  text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif; }
-  .name { font-size: 14px; font-weight: 600; letter-spacing: .04em; }
-  .sub { font-size: 11px; }
-  .item { font-size: 12px; }
-  .io { font-size: 13px; font-weight: 600; }
-  .arrow { stroke-width: 1.5; fill: none; }
 </style>
-<rect class="card" x="8" y="78" width="92" height="44" rx="8"/>
-<text class="io" x="54" y="105" text-anchor="middle">params.yaml</text>
-<path class="arrow" d="M100 100 H117"/><path class="head" d="M124 100 l-8 -4.5 v9 z"/>
-<rect class="card" x="124" y="16" width="168" height="168" rx="8"/>
-<text class="name" x="138" y="40">VALIDATE</text>
-<text class="sub" x="138" y="56">every config</text>
-<circle class="sylphy" cx="142" cy="76" r="4"/>
-<text class="item" x="154" y="80">sylphy validate-config</text>
-<circle class="roxy" cx="142" cy="98" r="4"/>
-<text class="item" x="154" y="102">roxy validate-config</text>
-<circle class="eris" cx="142" cy="120" r="4"/>
-<text class="item" x="154" y="124">eris validate-config</text>
-<path class="arrow" d="M292 100 H309"/><path class="head" d="M316 100 l-8 -4.5 v9 z"/>
-<rect class="card" x="316" y="16" width="168" height="168" rx="8"/>
-<text class="name" x="330" y="40">REPRESENT</text>
-<text class="sub" x="330" y="56">per representation</text>
-<circle class="sylphy" cx="334" cy="76" r="4"/>
-<text class="item" x="346" y="80">sylphy encode / embed</text>
-<circle class="roxy" cx="334" cy="98" r="4"/>
-<text class="item" x="346" y="102">roxy compute</text>
-<circle class="kpnf" cx="334" cy="120" r="4"/>
-<text class="item" x="346" y="124">kpnf stage-manifest</text>
-<circle class="eris" cx="334" cy="142" r="4"/>
-<text class="item" x="346" y="146">eris features</text>
-<path class="arrow" d="M484 100 H501"/><path class="head" d="M508 100 l-8 -4.5 v9 z"/>
-<rect class="card" x="508" y="16" width="168" height="168" rx="8"/>
-<text class="name" x="522" y="40">CHARACTERIZE</text>
-<text class="sub" x="522" y="56">per representation + pairs</text>
-<circle class="ruddy" cx="526" cy="76" r="4"/>
-<text class="item" x="538" y="80">ruddy EDA</text>
-<circle class="ruddy" cx="526" cy="98" r="4"/>
-<text class="item" x="538" y="102">ruddy PCA</text>
-<circle class="kpnf" cx="526" cy="120" r="4"/>
-<text class="item" x="538" y="124">kpnf plot</text>
-<circle class="ruddy" cx="526" cy="142" r="4"/>
-<text class="item" x="538" y="146">ruddy compare</text>
-<path class="arrow" d="M676 100 H693"/><path class="head" d="M700 100 l-8 -4.5 v9 z"/>
-<rect class="card" x="700" y="16" width="168" height="168" rx="8"/>
-<text class="name" x="714" y="40">COMPOSE</text>
-<text class="sub" x="714" y="56">per composition</text>
-<circle class="kpnf" cx="718" cy="76" r="4"/>
-<text class="item" x="730" y="80">kpnf select</text>
-<circle class="ruddy" cx="718" cy="98" r="4"/>
-<text class="item" x="730" y="102">ruddy PCA (reduce)</text>
-<circle class="kpnf" cx="718" cy="120" r="4"/>
-<text class="item" x="730" y="124">kpnf concat</text>
-<circle class="ruddy" cx="718" cy="142" r="4"/>
-<text class="item" x="730" y="146">ruddy PCA</text>
-<circle class="kpnf" cx="718" cy="164" r="4"/>
-<text class="item" x="730" y="168">kpnf plot</text>
-<path class="arrow" d="M868 100 H885"/><path class="head" d="M892 100 l-8 -4.5 v9 z"/>
-<rect class="card" x="892" y="56" width="100" height="88" rx="8"/>
-<text class="io" x="942" y="78" text-anchor="middle">report</text>
-<circle class="kpnf" cx="905" cy="99" r="4"/><text class="item" x="914" y="103">kpnf report</text>
-<text class="sub" x="942" y="122" text-anchor="middle">report.md</text>
-<text class="sub" x="942" y="136" text-anchor="middle">summary.json</text>
-<circle class="sylphy" cx="124" cy="210" r="4"/><text class="sub" x="133" y="214">sylphy</text>
-<circle class="roxy" cx="192" cy="210" r="4"/><text class="sub" x="201" y="214">roxy</text>
-<circle class="eris" cx="247" cy="210" r="4"/><text class="sub" x="256" y="214">eris</text>
-<circle class="ruddy" cx="302" cy="210" r="4"/><text class="sub" x="311" y="214">ruddy</text>
-<circle class="kpnf" cx="364" cy="210" r="4"/><text class="sub" x="373" y="214">kpnf</text>
+<defs><marker id="h" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="5" markerHeight="5" orient="auto" markerUnits="strokeWidth"><path class="head" d="M 0 0 L 10 5 L 0 10 z"/></marker></defs>
+<path class="arrow" d="M 208 180 L 249 180" marker-end="url(#h)"/>
+<path class="arrow" d="M 416 180 L 464 180"/>
+<path class="arrow" d="M 464 48 L 464 312"/>
+<path class="arrow" d="M 464 48 L 505 48" marker-end="url(#h)"/>
+<path class="arrow" d="M 712 48 L 760 48"/>
+<path class="arrow" d="M 464 136 L 505 136" marker-end="url(#h)"/>
+<path class="arrow" d="M 712 136 L 760 136"/>
+<path class="arrow" d="M 464 224 L 505 224" marker-end="url(#h)"/>
+<path class="arrow" d="M 712 224 L 760 224"/>
+<path class="arrow" d="M 464 312 L 505 312" marker-end="url(#h)"/>
+<path class="arrow" d="M 712 312 L 760 312"/>
+<path class="arrow" d="M 760 48 L 760 312"/>
+<path class="arrow" d="M 760 180 L 801 180" marker-end="url(#h)"/>
+<path class="arrow" d="M 896 248 L 896 289" marker-end="url(#h)"/>
+<path class="arrow" d="M 984 180 L 1033 180" marker-end="url(#h)"/>
+<path class="arrow" d="M 984 340 L 1104 340"/>
+<path class="arrow" d="M 1104 340 L 1104 255" marker-end="url(#h)"/>
+<text class="sub" x="908" y="276">EDA</text>
+<rect class="card input" x="16.5" y="132.5" width="191" height="95" rx="12"/>
+<text class="b" x="30" y="165">Inputs</text>
+<text class="" x="30" y="185">params.yaml</text>
+<text class="sub s" x="30" y="205">sequences, structures</text>
+<rect class="card" x="256.5" y="140.5" width="159" height="79" rx="12"/>
+<text class="b" x="270" y="175">Validate</text>
+<text class="sub s" x="270" y="195">every tool config</text>
+<rect class="card" x="512.5" y="16.5" width="199" height="63" rx="12"/>
+<circle class="sylphy" cx="531" cy="48" r="5"/>
+<text class="b" x="546" y="43">Sequence encodings</text>
+<text class="sub s" x="546" y="63">Sylphy</text>
+<rect class="card" x="512.5" y="104.5" width="199" height="63" rx="12"/>
+<circle class="roxy" cx="531" cy="136" r="5"/>
+<text class="b" x="546" y="131">Descriptors</text>
+<text class="sub s" x="546" y="151">Roxy</text>
+<rect class="card" x="512.5" y="192.5" width="199" height="63" rx="12"/>
+<circle class="eris" cx="531" cy="224" r="5"/>
+<text class="b" x="546" y="219">Structure features</text>
+<text class="sub s" x="546" y="239">Eris</text>
+<rect class="card" x="512.5" y="280.5" width="199" height="63" rx="12"/>
+<circle class="kpnf" cx="531" cy="312" r="5"/>
+<text class="b" x="546" y="307">Your own tables</text>
+<text class="sub s" x="546" y="327">kpnf import</text>
+<rect class="card" x="808.5" y="112.5" width="175" height="135" rx="12"/>
+<text class="b" x="822" y="145">Characterize</text>
+<text class="" x="822" y="165">EDA, PCA, figures</text>
+<text class="sub s" x="822" y="185">CCA, CKA, Procrustes,</text>
+<text class="sub s" x="822" y="205">Mantel</text>
+<text class="ruddyt s" x="822" y="225">Ruddy · kpnf</text>
+<rect class="card" x="808.5" y="296.5" width="175" height="87" rx="12"/>
+<text class="b" x="822" y="325">Compose</text>
+<text class="sub s" x="822" y="345">raw, reduced or</text>
+<text class="sub s" x="822" y="365">selected blocks</text>
+<rect class="report" x="1040.5" y="112.5" width="127" height="135" rx="12"/>
+<text class="b rt" x="1054" y="165">Report</text>
+<text class="rsub s" x="1054" y="185">HTML, Markdown,</text>
+<text class="rsub s" x="1054" y="205">JSON</text>
+<circle class="sylphy" cx="21" cy="368" r="5"/>
+<text class="sub s" x="32" y="372">Sylphy</text>
+<circle class="roxy" cx="103" cy="368" r="5"/>
+<text class="sub s" x="114" y="372">Roxy</text>
+<circle class="eris" cx="171" cy="368" r="5"/>
+<text class="sub s" x="182" y="372">Eris</text>
+<circle class="ruddy" cx="239" cy="368" r="5"/>
+<text class="sub s" x="250" y="372">Ruddy</text>
+<circle class="kpnf" cx="314" cy="368" r="5"/>
+<text class="sub s" x="325" y="372">kpnf</text>
 </svg>
