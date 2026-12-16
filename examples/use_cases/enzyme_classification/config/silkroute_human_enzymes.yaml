@@ -1,0 +1,64 @@
+schema_version: "workflow-v1"
+
+dataset:
+  name: human_enzymes
+  description: >
+    Reviewed human enzymes for multiclass functional
+    characterization based on first-level EC classes.
+  modality: protein
+  mode: query_first
+  primary_data_source: uniprot
+
+query:
+  value: >-
+    (reviewed:true) AND
+    (organism_id:9606) AND
+    (fragment:false) AND
+    (length:[50 TO 1022]) AND
+    (ec:*)
+
+  description: >
+    Retrieve reviewed human protein sequences with
+    enzyme classification annotations from UniProtKB.
+
+  filtering_strategy: >
+    Restrict retrieval to reviewed Homo sapiens entries
+    not annotated as fragments, with EC annotations and
+    sequence lengths between 50 and 1022 residues.
+    The upper length bound is intended to support
+    full-sequence protein language model representation.
+    Sequence validation, duplicate handling and
+    first-level EC label assignment are performed
+    during downstream dataset preparation.
+
+  fields:
+    - accession
+    - protein_name
+    - gene_primary
+    - organism_name
+    - organism_id
+    - reviewed
+    - fragment
+    - ec
+    - length
+    - sequence
+
+  include_isoform: false
+
+execution:
+  enrich: false
+  max_workers: 4
+  total_retries: 3
+  uniprot_timeout: 120
+  debug: false
+
+harmonization:
+  id_column: "id"
+
+export:
+  output_dir: "examples/use_cases/enzyme_classification/data/raw_dataset/uniprot"
+  format: csv
+  include_metadata: true
+  include_summary: true
+  manifest_file: "metadata.json"
+  summary_file: "run_summary.yml"

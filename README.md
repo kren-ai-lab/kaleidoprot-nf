@@ -44,6 +44,12 @@ nextflow run kren-ai-lab/kaleidoprot-nf -profile docker -params-file my_params.y
 
 Use `-profile apptainer` for Apptainer, or combine profiles as needed (e.g. `-profile docker,gpu` or `-profile apptainer,slurm`). For GPU embeddings, also set `device: cuda` in the Sylphy config.
 
+Default requests go up to 32 GB of memory (embeddings). On a smaller machine, cap them with a config passed with `-c`; Nextflow lowers each request to the limit:
+
+```groovy
+process.resourceLimits = [cpus: 8, memory: 16.GB]
+```
+
 Tool images come from `ghcr.io/kren-ai-lab`, with versions pinned in `modules/`; kpnf uses the pipeline release tag (`main` for development versions).
 
 ## Inputs

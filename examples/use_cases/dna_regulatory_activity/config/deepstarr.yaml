@@ -1,0 +1,39 @@
+input: examples/use_cases/dna_regulatory_activity/data/processed_data/sequences.csv
+outdir: examples/use_cases/dna_regulatory_activity/results
+
+seq_column: sequence
+label_column: label
+label_type: continuous
+
+alignment: strict
+seed: 42
+
+representations:
+
+  - name: one_hot
+    tool: external
+    path: examples/use_cases/dna_regulatory_activity/results/representations/one_hot_input.parquet
+    id_column: id
+    projection: pca
+
+  - name: kmer_2
+    tool: external
+    path: examples/use_cases/dna_regulatory_activity/results/representations/kmer_2_input.parquet
+    id_column: id
+    projection: pca
+
+  - name: kmer_3
+    tool: external
+    path: examples/use_cases/dna_regulatory_activity/results/representations/kmer_3_input.parquet
+    id_column: id
+    projection: pca
+
+comparisons: []
+
+compositions: []
+
+projection: pca
+projection_components: 2
+projection_scaling: standard
+comparison_components: 5
+mantel_permutations: 99

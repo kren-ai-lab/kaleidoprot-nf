@@ -1,0 +1,39 @@
+input: examples/use_cases/hemolytic_peptides/data/processed_data/sequences.csv
+seq_column: sequence
+outdir: examples/use_cases/hemolytic_peptides/results
+alignment: strict
+seed: 42
+representations:
+- name: modlamp
+  tool: external
+  path: examples/use_cases/hemolytic_peptides/results/representations/modlamp_descriptors.csv
+  id_column: id
+  projection: pca
+- name: esm2_8m
+  tool: sylphy-embed
+  projection: umap
+  config:
+    model: facebook/esm2_t6_8M_UR50D
+    pool: mean
+    layers: last
+    device: cuda
+    batch_size: 8
+projection_components: 2
+projection_scaling: standard
+comparisons: []
+selection:
+  max_missing: 0.0
+  near_constant: 0.99
+  abs_rho: 0.9
+  method: spearman
+  max_features: null
+compositions:
+- name: modlamp_selected_esm2
+  projection: umap
+  blocks:
+  - representation: modlamp
+    select: true
+  - representation: esm2_8m
+  scaling: block
+label_column: label
+label_type: continuous

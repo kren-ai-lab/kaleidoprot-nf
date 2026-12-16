@@ -8,6 +8,13 @@ null/
 # Test data (fetched with examples/test/fetch_test_data.py)
 examples/test/data/
 
+# Example case data, results and logs (distributed through Zenodo)
+examples/paper_demonstration/data/
+examples/use_cases/*/data/
+examples/**/nextflow*.log
+examples/**/trace*.tsv
+downloads/
+
 # Python
 __pycache__/
 *.egg-info/

@@ -1,0 +1,81 @@
+input: examples/use_cases/enzyme_ph_optimum/data/processed_data/sequences.csv
+outdir: examples/use_cases/enzyme_ph_optimum/results
+
+seq_column: sequence
+label_column: label
+label_type: continuous
+
+alignment: strict
+seed: 42
+
+representations:
+
+  - name: roxy_ph_descriptors
+    tool: roxy
+    config:
+      schema_version: 1
+      descriptors:
+        charge: {}
+        global_basic: {}
+        hydrophobicity: {}
+        functional_residue_content: {}
+        aaindex:
+          codes:
+            - ANDN920101
+            - ARGP820101
+            - KYTJ820101
+            - FAUJ880104
+          include_terminal: true
+          terminal_window: 10
+    projection: pca
+
+  - name: sylphy_kmer_2
+    tool: sylphy-encode
+    config:
+      method: kmers
+      size_kmer: 2
+    projection: tsne
+
+  - name: esm2_8m
+    tool: sylphy-embed
+    config:
+      model: facebook/esm2_t6_8M_UR50D
+      pool: mean
+      layers: last
+      layer_agg: mean
+      device: cuda
+      precision: fp16
+      batch_size: 4
+      max_length: 1024
+    projection: umap
+
+comparisons:
+
+  - [roxy_ph_descriptors, sylphy_kmer_2]
+  - [roxy_ph_descriptors, esm2_8m]
+  - [sylphy_kmer_2, esm2_8m]
+
+compositions:
+
+  - name: roxy_esm2
+    blocks:
+      - representation: roxy_ph_descriptors
+        select: true
+      - representation: esm2_8m
+    scaling: block
+    alignment: strict
+    projection: pca
+
+projection: pca
+projection_components: 2
+projection_scaling: standard
+
+comparison_components: 5
+mantel_permutations: 99
+
+selection:
+  max_missing: 0.0
+  near_constant: 0.99
+  abs_rho: 0.90
+  method: spearman
+  max_features: null

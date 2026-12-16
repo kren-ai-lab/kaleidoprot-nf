@@ -1,0 +1,42 @@
+input: examples/use_cases/chemical_solubility/data/processed_data/smiles.csv
+outdir: examples/use_cases/chemical_solubility/results
+
+seq_column: smiles
+label_column: label
+label_type: continuous
+
+alignment: strict
+seed: 42
+
+representations:
+
+  - name: rdkit_2d
+    tool: external
+    path: examples/use_cases/chemical_solubility/results/representations/rdkit_2d_input.parquet
+    id_column: id
+    projection: pca
+
+  - name: morgan_1024
+    tool: external
+    path: examples/use_cases/chemical_solubility/results/representations/morgan_1024_input.parquet
+    id_column: id
+    projection: umap
+
+  - name: maccs_167
+    tool: external
+    path: examples/use_cases/chemical_solubility/results/representations/maccs_167_input.parquet
+    id_column: id
+    projection: tsne
+
+comparisons:
+  - [rdkit_2d, morgan_1024]
+  - [rdkit_2d, maccs_167]
+  - [morgan_1024, maccs_167]
+
+compositions: []
+
+projection: pca
+projection_components: 2
+projection_scaling: standard
+comparison_components: 5
+mantel_permutations: 99

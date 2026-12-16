@@ -1,0 +1,180 @@
+input: examples/paper_demonstration/data/processed_data/antibacterial_sequences/sequences.csv
+structures: examples/paper_demonstration/data/processed_data/antibacterial_structures/manifest.csv
+seq_column: sequence
+label_column: label
+outdir: examples/paper_demonstration/results_gpu
+alignment: strict
+representations:
+- name: roxy_ptpamp
+  tool: roxy
+  config:
+    schema_version: 1
+    descriptors:
+      aac:
+        include_counts: true
+        include_frequencies: true
+      aaindex:
+        codes:
+        - ANDN920101
+        - KYTJ820101
+        include_terminal: true
+        terminal_window: 5
+      autocorrelation:
+        scales: null
+        lags:
+        - 1
+        - 2
+        - 3
+      charge:
+        ph_values:
+        - 7.0
+        local_window: 5
+        terminal_window: 5
+      ctd_classic:
+        properties:
+        - hydrophobicity
+        - polarity
+        - charge
+        ctd_groups: null
+      entropy_complexity:
+        low_complexity_window: 5
+        entropy_threshold: 1.5
+      functional_residue_content: {}
+      normalized:
+        groups:
+          cationic:
+          - K
+          - R
+          anionic:
+          - D
+          - E
+          aromatic:
+          - F
+          - W
+          - Y
+      pseaac:
+        lam: 3
+        w: 0.05
+        properties: null
+  projection: pca
+- name: esm2_8m
+  tool: sylphy-embed
+  config:
+    model: facebook/esm2_t6_8M_UR50D
+    layers: last
+    pool: mean
+    batch_size: 16
+    device: cuda
+    precision: fp16
+    max_length: 257
+    layer_agg: mean
+  projection: umap
+- name: prot_t5
+  tool: sylphy-embed
+  config:
+    model: Rostlab/prot_t5_xl_uniref50
+    layers: last
+    pool: mean
+    batch_size: 2
+    device: cpu
+    precision: fp32
+    max_length: 257
+    layer_agg: mean
+  projection: umap
+- name: prot_bert
+  tool: sylphy-embed
+  config:
+    model: Rostlab/prot_bert
+    layers: last
+    pool: mean
+    batch_size: 8
+    device: cuda
+    precision: fp16
+    max_length: 257
+    layer_agg: mean
+  projection: umap
+- name: esmc_300m
+  tool: sylphy-embed
+  config:
+    model: esmc_300m
+    layers: last
+    pool: mean
+    batch_size: 4
+    device: cuda
+    precision: fp16
+    max_length: 257
+    layer_agg: mean
+  projection: umap
+- name: atom_point_cloud
+  tool: eris
+  features_source: auto
+  config:
+    representation: atom_point_cloud
+  projection: pca
+- name: residue_point_cloud
+  tool: eris
+  pool: mean_std
+  config:
+    representation: residue_point_cloud
+  projection: pca
+- name: atom_knn_graph
+  tool: eris
+  features_source: graph_attr
+  config:
+    representation: atom_knn_graph
+    params:
+      k: 8
+  projection: pca
+- name: residue_knn_graph
+  tool: eris
+  features_source: graph_attr
+  config:
+    representation: residue_knn_graph
+    params:
+      k: 8
+  projection: pca
+- name: residue_contact_graph
+  tool: eris
+  features_source: graph_attr
+  config:
+    representation: residue_contact_graph
+    params:
+      cutoff: 8.0
+  projection: pca
+- name: residue_distogram
+  tool: eris
+  features_source: auto
+  config:
+    representation: residue_distogram
+  projection: pca
+- name: residue_distogram_bins
+  tool: eris
+  features_source: auto
+  config:
+    representation: residue_distogram_bins
+  projection: pca
+- name: residue_contact_map
+  tool: eris
+  features_source: auto
+  config:
+    representation: residue_contact_map
+    params:
+      cutoff: 8.0
+  projection: pca
+- name: residue_contact_map_bins
+  tool: eris
+  features_source: auto
+  config:
+    representation: residue_contact_map_bins
+  projection: pca
+- name: residue_voxel_grid
+  tool: eris
+  features_source: auto
+  config:
+    representation: residue_voxel_grid
+  projection: pca
+comparison_components: 5
+comparisons: []
+compositions: []
+projection: pca
+label_type: categorical

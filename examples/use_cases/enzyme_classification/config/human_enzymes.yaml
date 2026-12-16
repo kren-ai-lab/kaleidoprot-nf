@@ -1,0 +1,79 @@
+input: examples/use_cases/enzyme_classification/data/processed_data/sequences.csv
+outdir: examples/use_cases/enzyme_classification/results
+seq_column: sequence
+label_column: label
+label_type: categorical
+alignment: strict
+seed: 42
+representations:
+- name: roxy_physicochemical
+  tool: roxy
+  config:
+    schema_version: 1
+    descriptors:
+      aaindex:
+        codes:
+        - ANDN920101
+        - KYTJ820101
+        include_terminal: true
+        terminal_window: 5
+      entropy_complexity:
+        low_complexity_window: 5
+        entropy_threshold: 1.5
+      pseaac:
+        lam: 3
+        w: 0.05
+        properties: null
+  projection: pca
+- name: sylphy_aa_frequency
+  tool: sylphy-encode
+  config:
+    method: frequency
+  projection: tsne
+- name: esm2_8m
+  tool: sylphy-embed
+  config:
+    model: facebook/esm2_t6_8M_UR50D
+    pool: mean
+    layers: last
+    layer_agg: mean
+    device: cuda
+    precision: fp16
+    batch_size: 4
+    max_length: 1024
+  projection: umap
+comparisons:
+- - roxy_physicochemical
+  - sylphy_aa_frequency
+- - roxy_physicochemical
+  - esm2_8m
+- - sylphy_aa_frequency
+  - esm2_8m
+compositions:
+- name: roxy_aa_frequency
+  blocks:
+  - representation: roxy_physicochemical
+    select: true
+  - representation: sylphy_aa_frequency
+  scaling: block
+  alignment: strict
+  projection: pca
+- name: roxy_esm2
+  blocks:
+  - representation: roxy_physicochemical
+    select: true
+  - representation: esm2_8m
+  scaling: block
+  alignment: strict
+  projection: umap
+projection: pca
+projection_components: 2
+projection_scaling: standard
+comparison_components: 5
+mantel_permutations: 99
+selection:
+  max_missing: 0.0
+  near_constant: 0.99
+  abs_rho: 0.9
+  method: spearman
+  max_features: null

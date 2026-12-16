@@ -1,0 +1,62 @@
+input: examples/use_cases/amp_structural_characterization/data/processed_data/sequences.csv
+structures: examples/use_cases/amp_structural_characterization/data/processed_data/structures_manifest.csv
+outdir: examples/use_cases/amp_structural_characterization/results
+
+seq_column: sequence
+label_column: label
+label_type: categorical
+
+alignment: strict
+seed: 42
+
+representations:
+
+  - name: atom_knn_graph
+    tool: eris
+    features_source: graph_attr
+    config:
+      representation: atom_knn_graph
+      params:
+        k: 8
+    projection: pca
+
+  - name: residue_knn_graph
+    tool: eris
+    features_source: graph_attr
+    config:
+      representation: residue_knn_graph
+      params:
+        k: 8
+    projection: umap
+
+  - name: residue_contact_graph
+    tool: eris
+    features_source: graph_attr
+    config:
+      representation: residue_contact_graph
+      params:
+        cutoff: 8.0
+    projection: tsne
+
+  - name: residue_point_cloud
+    tool: eris
+    pool: mean_std
+    config:
+      representation: residue_point_cloud
+    projection: pca
+
+comparisons:
+  - [atom_knn_graph, residue_knn_graph]
+  - [atom_knn_graph, residue_contact_graph]
+  - [atom_knn_graph, residue_point_cloud]
+  - [residue_knn_graph, residue_contact_graph]
+  - [residue_knn_graph, residue_point_cloud]
+  - [residue_contact_graph, residue_point_cloud]
+
+compositions: []
+
+projection: pca
+projection_components: 2
+projection_scaling: standard
+comparison_components: 5
+mantel_permutations: 99
