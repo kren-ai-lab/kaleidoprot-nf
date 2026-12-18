@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.3
+
+- Citation metadata includes the affiliations of all authors.
+
 ## 0.3.2
 
 - Worked examples under `examples/`: the paper demonstration and six use cases.

@@ -26,11 +26,13 @@ authors:
     affiliation: "Universidad de Magallanes"
   - family-names: Davari
     given-names: Mehdi D.
+    affiliation: "Leibniz Institute of Plant Biochemistry"
   - family-names: Cadet
     given-names: Frederic
+    affiliation: "PEACCEL"
   - family-names: Medina-Ortiz
     given-names: David
-    affiliation: "Universidad de Magallanes"
+    affiliation: "Universidad de Magallanes; Leibniz Institute of Plant Biochemistry"
     orcid: "https://orcid.org/0000-0002-8369-5746"
 repository-code: https://github.com/kren-ai-lab/kaleidoprot-nf
 license: MIT

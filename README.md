@@ -121,7 +121,7 @@ If you use kaleidoprot-nf in your research, please cite:
 
 > Álvarez Saravia, D.; García-Vinuesa, J.; Fernández, D.; Soto-García, N.; Rojas, J.; Soto-García, M.; Davari, M. D.; Cadet, F.; Medina-Ortiz, D.
 > *KaleidoProt: A Modular Framework for Generating, Characterizing, Comparing, and Composing Numerical Protein Representations*.
-> Version 0.3.2, 2026. Zenodo.
+> Version 0.3.3, 2026. Zenodo.
 > https://doi.org/10.5281/zenodo.25248296
 
 ```bibtex
@@ -129,7 +129,7 @@ If you use kaleidoprot-nf in your research, please cite:
   author    = {Álvarez Saravia, Diego and García-Vinuesa, Julián and Fernández, Diego and Soto-García, Nicole and Rojas, Jorge and Soto-García, Michelle and Davari, Mehdi D. and Cadet, Frederic and Medina-Ortiz, David},
   title     = {{KaleidoProt}: A Modular Framework for Generating, Characterizing, Comparing, and Composing Numerical Protein Representations},
   year      = {2026},
-  version   = {0.3.2},
+  version   = {0.3.3},
   publisher = {Zenodo},
   doi       = {10.5281/zenodo.25248296},
   url       = {https://doi.org/10.5281/zenodo.25248296}
