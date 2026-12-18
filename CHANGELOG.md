@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.2
+
+- Worked examples under `examples/`: the paper demonstration and six use cases.
+- The README introduces the pipeline and what each tool (Sylphy, Roxy, Eris, Ruddy) does, with an updated data-flow diagram.
+- Citation metadata lists all authors.
+
 ## 0.3.1
 
 - `CITATION.cff` with the citation metadata; releases are archived on Zenodo with a DOI.
