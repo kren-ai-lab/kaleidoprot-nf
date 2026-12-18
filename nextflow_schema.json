@@ -2,7 +2,7 @@
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "$id": "https://raw.githubusercontent.com/kren-ai-lab/kaleidoprot-nf/main/nextflow_schema.json",
     "title": "kaleidoprot-nf parameters",
-    "description": "Nextflow pipeline integrating Sylphy, Roxy, Eris and Ruddy for protein representation workflows",
+    "description": "Nextflow pipeline to generate, characterize, compare and combine numerical protein representations",
     "type": "object",
     "$defs": {
         "input_output_options": {

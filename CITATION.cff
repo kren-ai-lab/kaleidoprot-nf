@@ -2,7 +2,7 @@ cff-version: 1.2.0
 message: "If you use this software, please cite it using the metadata from this file."
 type: software
 title: "KaleidoProt: A Modular Framework for Generating, Characterizing, Comparing, and Composing Numerical Protein Representations"
-abstract: Nextflow pipeline integrating Sylphy, Roxy, Eris and Ruddy for protein representation workflows.
+abstract: Nextflow pipeline to generate, characterize, compare and combine numerical protein representations.
 authors:
   - family-names: Álvarez Saravia
     given-names: Diego
@@ -12,6 +12,22 @@ authors:
     given-names: Julián
     affiliation: "Universidad de Magallanes"
     orcid: "https://orcid.org/0009-0009-1121-2993"
+  - family-names: Fernández
+    given-names: Diego
+    affiliation: "Universidad de Magallanes"
+  - family-names: Soto-García
+    given-names: Nicole
+    affiliation: "Universidad de Magallanes"
+  - family-names: Rojas
+    given-names: Jorge
+    affiliation: "Universidad de Magallanes"
+  - family-names: Soto-García
+    given-names: Michelle
+    affiliation: "Universidad de Magallanes"
+  - family-names: Davari
+    given-names: Mehdi D.
+  - family-names: Cadet
+    given-names: Frederic
   - family-names: Medina-Ortiz
     given-names: David
     affiliation: "Universidad de Magallanes"

@@ -14,7 +14,16 @@
   <a href="https://doi.org/10.5281/zenodo.25248296"><img alt="DOI" src="https://img.shields.io/badge/DOI-10.5281%2Fzenodo.25248296-blue?style=flat-square"></a>
 </p>
 
-Nextflow pipeline to generate, characterize, compare and combine protein representations using [Sylphy](https://github.com/kren-ai-lab/sylphy), [Roxy](https://github.com/kren-ai-lab/roxy), [Eris](https://github.com/kren-ai-lab/eris) and [Ruddy](https://github.com/kren-ai-lab/ruddy).
+kaleidoprot-nf is a Nextflow pipeline for numerical protein representations. From a set of sequences (and optionally structures), it builds several feature tables, from simple encodings to language-model embeddings and structure graphs, then tells you how they behave and how they relate: which features are redundant, how similar two representation spaces are, and what you get by combining them. Everything ends up in a single interactive report.
+
+## Tools
+
+Each step runs one of these tools:
+
+- [Sylphy](https://github.com/kren-ai-lab/sylphy): sequence encodings (e.g. amino acid frequencies) and protein language model embeddings (e.g. ESM-2).
+- [Roxy](https://github.com/kren-ai-lab/roxy): physicochemical and compositional sequence descriptors.
+- [Eris](https://github.com/kren-ai-lab/eris): structure-based representations, such as residue contact graphs, from protein structure files.
+- [Ruddy](https://github.com/kren-ai-lab/ruddy): analysis of the resulting tables: exploratory analysis, projections, feature selection, dimensionality reduction and pairwise comparison of representations.
 
 ## How it works
 
@@ -110,14 +119,14 @@ examples/test/            Example parameters and test data fetcher
 
 If you use kaleidoprot-nf in your research, please cite:
 
-> Álvarez Saravia, D.; García-Vinuesa, J.; Medina-Ortiz, D.
+> Álvarez Saravia, D.; García-Vinuesa, J.; Fernández, D.; Soto-García, N.; Rojas, J.; Soto-García, M.; Davari, M. D.; Cadet, F.; Medina-Ortiz, D.
 > *KaleidoProt: A Modular Framework for Generating, Characterizing, Comparing, and Composing Numerical Protein Representations*.
 > Version 0.3.1, 2026. Zenodo.
 > https://doi.org/10.5281/zenodo.25248296
 
 ```bibtex
 @software{kaleidoprot2026,
-  author    = {Álvarez Saravia, Diego and García-Vinuesa, Julián and Fernández Villegas and Medina-Ortiz, David},
+  author    = {Álvarez Saravia, Diego and García-Vinuesa, Julián and Fernández, Diego and Soto-García, Nicole and Rojas, Jorge and Soto-García, Michelle and Davari, Mehdi D. and Cadet, Frederic and Medina-Ortiz, David},
   title     = {{KaleidoProt}: A Modular Framework for Generating, Characterizing, Comparing, and Composing Numerical Protein Representations},
   year      = {2026},
   version   = {0.3.1},
